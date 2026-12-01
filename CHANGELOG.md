@@ -4,7 +4,7 @@ All notable changes to Kisetsu are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions
 follow [Semantic Versioning](https://semver.org/).
 
-## [0.11.0] - Unreleased
+## [0.11.0] - 2026-12-01
 
 ### On the wallpaper
 - Three new styles: **Pointillism** (dense dots of colour), **Posterize**
