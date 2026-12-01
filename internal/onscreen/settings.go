@@ -89,13 +89,18 @@ const (
 	StylePencil Style = "pencil"
 	StyleASCII  Style = "ascii"
 	StyleEmboss Style = "emboss"
+	StylePoints Style = "pointillism"
+	StylePoster Style = "posterize"
+	StyleWater  Style = "watercolor"
 	// StyleRandom picks one of randomStyles for each image.
 	StyleRandom Style = "random"
 )
 
 // randomStyles are the styles Random picks from: the edges of neon and
 // pencil suit fewer pictures, so they are left out.
-var randomStyles = []Style{StyleOil, StyleMosaic, StyleASCII, StyleEmboss}
+var randomStyles = []Style{
+	StyleOil, StyleMosaic, StyleASCII, StyleEmboss, StylePoints, StylePoster, StyleWater,
+}
 
 // pick returns the style for the image at path. Random hashes the path, so
 // an image keeps its style while it is shown: the clock's redraws reuse
@@ -112,7 +117,8 @@ func (st Style) pick(path string) Style {
 var styles = map[Style]overlay.Style{
 	StyleNone: overlay.NoStyle, StyleOil: overlay.Oil, StyleMosaic: overlay.Mosaic,
 	StyleNeon: overlay.Neon, StylePencil: overlay.Pencil, StyleASCII: overlay.ASCII,
-	StyleEmboss: overlay.Emboss,
+	StyleEmboss: overlay.Emboss, StylePoints: overlay.Pointillism, StylePoster: overlay.Posterize,
+	StyleWater: overlay.Watercolor,
 }
 
 // lineShares are the sizes of lines and relief: 1, 2 or 4 px on a 1080 px
@@ -121,11 +127,15 @@ var lineShares = map[Size]float64{Small: 0.001, Medium: 0.002, Large: 0.004}
 
 // styleShares give each style's sizes as shares of the screen height, for
 // a 1080 px screen: brush radius 4, 7 or 11 px; tiles of 12, 24 or 48 px;
-// letters of 10, 16 or 24 px.
+// letters of 10, 16 or 24 px; dots and watercolour brushes of 3, 5 or 8
+// px; poster shapes of 2, 5 or 10 px.
 var styleShares = map[Style]map[Size]float64{
 	StyleOil:    {Small: 0.0037, Medium: 0.0065, Large: 0.010},
 	StyleMosaic: {Small: 0.011, Medium: 0.022, Large: 0.044},
 	StyleASCII:  {Small: 0.0093, Medium: 0.015, Large: 0.022},
+	StylePoints: {Small: 0.0028, Medium: 0.0046, Large: 0.0074},
+	StylePoster: {Small: 0.0019, Medium: 0.0046, Large: 0.0093},
+	StyleWater:  {Small: 0.0028, Medium: 0.0046, Large: 0.0074},
 	StyleNeon:   lineShares,
 	StylePencil: lineShares,
 	StyleEmboss: lineShares,

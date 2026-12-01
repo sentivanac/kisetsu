@@ -5,6 +5,7 @@ import (
 	"image/color"
 	"image/draw"
 	"math"
+	"math/rand/v2"
 	"sort"
 
 	"golang.org/x/image/math/fixed"
@@ -33,6 +34,15 @@ const (
 	ASCII
 	// Emboss shades its colours as a relief lit from the top left.
 	Emboss
+	// Pointillism paints it with dense dots of colour over a light
+	// underpainting.
+	Pointillism
+	// Posterize keeps the colours of its regions but flattens their
+	// brightness into a few bands.
+	Posterize
+	// Watercolor paints it in pale washes on paper, darker where a wash
+	// ends.
+	Watercolor
 )
 
 // asciiRamp goes from the emptiest to the densest character.
@@ -46,7 +56,18 @@ const (
 	embossDepth  = 1.5
 	canvasDepth  = 0.6 // the relief under an oil painting
 	asciiLineGap = 1.15
+
+	dotSaturation  = 1.35 // dots are more vivid than the picture
+	dotJitter      = 20   // random change of a dot's brightness, of 255
+	posterTones    = 5    // brightness bands of a poster
+	posterSatSteps = 3    // and its steps of saturation
+	posterHues     = 24   // and of hue
+	washStrength   = 0.75 // how much pigment covers the paper
+	washEdge       = 2.5  // how dark pigment pools at a wash's edge
 )
+
+// paper is the colour of the paper under a watercolour.
+var paper = [3]float64{250, 248, 240}
 
 // applyStyle redraws img in style s. size is a share of the image height:
 // the brush, tile, letter or line size. keep is the share of the original
@@ -73,6 +94,12 @@ func applyStyle(img *image.RGBA, s Style, size, keep float64) {
 		}
 	case Emboss:
 		emboss(img, px, embossDepth)
+	case Pointillism:
+		pointillism(img, orig, px)
+	case Posterize:
+		posterize(img, orig, px)
+	case Watercolor:
+		watercolor(img, orig, px)
 	}
 	if keep > 0 {
 		blend(img, orig, min(keep, 1))
@@ -410,6 +437,214 @@ func ascii(img *image.RGBA, src []uint8, size int) bool {
 		}
 	})
 	return true
+}
+
+// pointillism paints dots of radius about r. The picture, blurred and
+// lightened like a primed canvas, is painted under them, and dots set r·1.2
+// apart cover it nearly all. Each dot takes the colour under its centre,
+// more vivid and a little lighter or darker at random. The randomness has
+// a fixed seed, so an image is always painted the same way.
+func pointillism(img *image.RGBA, src []uint8, r int) {
+	w, h, stride := img.Rect.Dx(), img.Rect.Dy(), img.Stride
+	blur(img, 2*r)
+	forPixels(img, func(p []uint8) {
+		for c := range 3 {
+			p[c] = uint8((int(p[c])*85 + 245*15 + 50) / 100)
+		}
+	})
+	type dot struct {
+		x, y, r float64
+		px      [3]uint8
+	}
+	rng := rand.New(rand.NewPCG(1, 2))
+	spacing := float64(r) * 1.2
+	var dots []dot
+	for y := 0.0; y < float64(h); y += spacing {
+		for x := 0.0; x < float64(w); x += spacing {
+			d := dot{x: x + rng.Float64()*spacing, y: y + rng.Float64()*spacing}
+			d.r = float64(r) * (0.75 + 0.5*rng.Float64())
+			xi, yi := min(int(d.x), w-1), min(int(d.y), h-1)
+			p := src[yi*stride+xi*4:]
+			l := float64(luma(p))
+			shift := (rng.Float64()*2 - 1) * dotJitter
+			for c := range 3 {
+				d.px[c] = clamp8(l + (float64(p[c])-l)*dotSaturation + shift + (rng.Float64()*2-1)*dotJitter/2)
+			}
+			dots = append(dots, d)
+		}
+	}
+	// In random order, so no row or column of dots lies on top.
+	rng.Shuffle(len(dots), func(i, j int) { dots[i], dots[j] = dots[j], dots[i] })
+	// Each core draws the dots that reach its band of rows, clipped to
+	// it, in the same order, so they overlap as on one core.
+	parallel(h, func(from, to int) {
+		for _, d := range dots {
+			y0, y1 := max(int(d.y-d.r-1), from), min(int(d.y+d.r+1), to-1)
+			if y0 > y1 {
+				continue
+			}
+			inner := max(d.r-0.5, 0) * max(d.r-0.5, 0) // fully covered within
+			outer := (d.r + 0.5) * (d.r + 0.5)
+			for y := y0; y <= y1; y++ {
+				row := img.Pix[y*stride:]
+				dy := float64(y) + 0.5 - d.y
+				for x := max(int(d.x-d.r-1), 0); x <= min(int(d.x+d.r+1), w-1); x++ {
+					dx := float64(x) + 0.5 - d.x
+					d2 := dx*dx + dy*dy
+					if d2 >= outer {
+						continue
+					}
+					p := row[x*4 : x*4+3]
+					if d2 <= inner {
+						p[0], p[1], p[2] = d.px[0], d.px[1], d.px[2]
+						continue
+					}
+					// The edge: coverage of the pixel, for a smooth
+					// outline.
+					a := d.r - math.Sqrt(d2) + 0.5
+					for c := range 3 {
+						p[c] = uint8((float64(p[c])*(1-a) + float64(d.px[c])*a) + 0.5)
+					}
+				}
+			}
+		}
+	})
+}
+
+// posterize smooths the picture into shapes of about r pixels (the oil
+// filter), then keeps each pixel's hue and saturation in a few steps and
+// puts its lightness in one of posterTones bands: a red sun stays red and
+// a blue sky blue, in flat areas.
+func posterize(img *image.RGBA, src []uint8, r int) {
+	oil(img, src, r)
+	bands := float64(posterTones - 1)
+	forPixels(img, func(p []uint8) {
+		h, s, l := toHSL(p)
+		h = math.Round(h*posterHues) / posterHues
+		s = min(1, math.Round(s*posterSatSteps)/posterSatSteps*1.15)
+		l = 0.08 + math.Round(l*bands)/bands*0.86
+		fromHSL(p, h, s, l)
+	})
+}
+
+// watercolor smooths the picture twice with the oil filter (brush r, then
+// half of it) and blurs away the filter's square traces. The washes are
+// pigment over paper: lighter than the picture, darker where a wash is
+// darker than its surroundings (pigment pools at its edge), mottled and
+// on grainy paper.
+func watercolor(img *image.RGBA, src []uint8, r int) {
+	w, h, stride := img.Rect.Dx(), img.Rect.Dy(), img.Stride
+	oil(img, src, r)
+	tmp := &image.RGBA{Pix: append([]uint8(nil), img.Pix...), Stride: stride, Rect: img.Rect}
+	oil(img, tmp.Pix, r/2+1)
+	blur(img, max(1, r/3))
+	soft := tmp // reused: the washes blurred, to find their edges
+	copy(soft.Pix, img.Pix)
+	blur(soft, r)
+	// Mottling: value noise in cells of a 40th of the height. Grain: one
+	// value per pixel of a 1080 px screen.
+	cell := max(1, h/40)
+	grain := max(1, h/1080)
+	parallel(h, func(from, to int) {
+		for y := from; y < to; y++ {
+			row := img.Pix[y*stride:]
+			srow := soft.Pix[y*stride:]
+			for x := range w {
+				p := row[x*4 : x*4+3]
+				pool := max(0, luma(srow[x*4:x*4+3])-luma(p))
+				k := (1 - float64(pool)/255*washEdge) *
+					(1 + 0.06*valueNoise(x, y, cell)) *
+					(1 + 0.035*hashNoise(x/grain, y/grain, 3))
+				for c := range 3 {
+					v := paper[c] - (paper[c]-float64(p[c]))*washStrength
+					p[c] = clamp8(v * k)
+				}
+			}
+		}
+	})
+}
+
+// hashNoise returns a value in [−1, 1] for the integer point (x, y), the
+// same every time.
+func hashNoise(x, y int, seed uint32) float64 {
+	v := uint32(x)*0x27d4eb2d ^ uint32(y)*0x165667b1 ^ seed*0x9e3779b9
+	v ^= v >> 15
+	v *= 0x85ebca6b
+	v ^= v >> 13
+	v *= 0xc2b2ae35
+	v ^= v >> 16
+	return float64(v)/float64(math.MaxUint32)*2 - 1
+}
+
+// valueNoise interpolates hashNoise between the corners of cells of cell
+// pixels: smooth blotches about that size.
+func valueNoise(x, y, cell int) float64 {
+	cx, cy := x/cell, y/cell
+	fx := float64(x%cell) / float64(cell)
+	fy := float64(y%cell) / float64(cell)
+	fx, fy = fx*fx*(3-2*fx), fy*fy*(3-2*fy)
+	top := hashNoise(cx, cy, 5)*(1-fx) + hashNoise(cx+1, cy, 5)*fx
+	bottom := hashNoise(cx, cy+1, 5)*(1-fx) + hashNoise(cx+1, cy+1, 5)*fx
+	return top*(1-fy) + bottom*fy
+}
+
+// toHSL returns the hue, saturation and lightness of an RGB pixel, each
+// in [0, 1].
+func toHSL(p []uint8) (h, s, l float64) {
+	r, g, b := float64(p[0])/255, float64(p[1])/255, float64(p[2])/255
+	hi, lo := max(r, g, b), min(r, g, b)
+	l = (hi + lo) / 2
+	if hi == lo {
+		return 0, 0, l
+	}
+	d := hi - lo
+	if l > 0.5 {
+		s = d / (2 - hi - lo)
+	} else {
+		s = d / (hi + lo)
+	}
+	switch hi {
+	case r:
+		h = (g - b) / d
+		if g < b {
+			h += 6
+		}
+	case g:
+		h = (b-r)/d + 2
+	default:
+		h = (r-g)/d + 4
+	}
+	return h / 6, s, l
+}
+
+// fromHSL sets p to the colour of hue h, saturation s and lightness l.
+func fromHSL(p []uint8, h, s, l float64) {
+	if s == 0 {
+		v := clamp8(l * 255)
+		p[0], p[1], p[2] = v, v, v
+		return
+	}
+	q := l + s - l*s
+	if l < 0.5 {
+		q = l * (1 + s)
+	}
+	m := 2*l - q
+	channel := func(t float64) uint8 {
+		t -= math.Floor(t)
+		var v float64
+		switch {
+		case t < 1.0/6:
+			v = m + (q-m)*6*t
+		case t < 0.5:
+			v = q
+		case t < 2.0/3:
+			v = m + (q-m)*(2.0/3-t)*6
+		default:
+			v = m
+		}
+		return clamp8(v * 255)
+	}
+	p[0], p[1], p[2] = channel(h+1.0/3), channel(h), channel(h-1.0/3)
 }
 
 func clamp8(v float64) uint8 {

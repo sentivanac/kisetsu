@@ -153,6 +153,67 @@ func TestASCIIWritesTheBrightHalf(t *testing.T) {
 	}
 }
 
+func TestPointillismPaintsTheSameEveryTime(t *testing.T) {
+	a, b := split(120, 60), split(120, 60)
+	pointillism(a, append([]uint8(nil), a.Pix...), 3)
+	pointillism(b, append([]uint8(nil), b.Pix...), 3)
+	if string(a.Pix) != string(b.Pix) {
+		t.Error("the dots differ between two runs")
+	}
+	// Dots take the colour under them: dark on the left, light on the
+	// right, away from the middle.
+	if got := a.RGBAAt(10, 30); got.R > 60 {
+		t.Errorf("left %v, want dark", got)
+	}
+	if got := a.RGBAAt(110, 30); got.R < 200 {
+		t.Errorf("right %v, want light", got)
+	}
+}
+
+func TestPosterizeKeepsTheHueInFewTones(t *testing.T) {
+	// A grey ramp becomes at most posterTones greys.
+	img := image.NewRGBA(image.Rect(0, 0, 256, 20))
+	for y := range 20 {
+		for x := range 256 {
+			img.SetRGBA(x, y, color.RGBA{uint8(x), uint8(x), uint8(x), 255})
+		}
+	}
+	posterize(img, append([]uint8(nil), img.Pix...), 2)
+	tones := map[uint8]bool{}
+	for x := range 256 {
+		tones[img.RGBAAt(x, 10).R] = true
+	}
+	if len(tones) > posterTones {
+		t.Errorf("%d tones, want at most %d", len(tones), posterTones)
+	}
+	// A red area stays red.
+	red := filled(40, 40, color.RGBA{220, 30, 20, 255})
+	posterize(red, append([]uint8(nil), red.Pix...), 2)
+	if got := red.RGBAAt(20, 20); got.R < 180 || got.G > 60 || got.B > 60 {
+		t.Errorf("red became %v", got)
+	}
+}
+
+func TestWatercolorIsPaleAndDarkAtTheEdge(t *testing.T) {
+	// Grey on the left, white on the right.
+	img := filled(200, 100, color.RGBA{100, 100, 100, 255})
+	for y := range 100 {
+		for x := 100; x < 200; x++ {
+			img.SetRGBA(x, y, color.RGBA{255, 255, 255, 255})
+		}
+	}
+	watercolor(img, append([]uint8(nil), img.Pix...), 4)
+	far, near := img.RGBAAt(20, 50), img.RGBAAt(97, 50)
+	// Paler than the picture: pigment over paper.
+	if far.R <= 110 {
+		t.Errorf("away from the edge %v, want paler than 100", far)
+	}
+	// Pigment pools where the grey wash meets the white.
+	if near.R >= far.R {
+		t.Errorf("at the edge %v, want darker than %v", near, far)
+	}
+}
+
 func TestStyleKeepsSomeOfTheOriginal(t *testing.T) {
 	img := filled(20, 20, color.RGBA{200, 200, 200, 255})
 	// Neon makes a plain image black; half of the original shows.
@@ -175,9 +236,15 @@ func BenchmarkStyles(b *testing.B) {
 	for i := range src.Pix {
 		src.Pix[i] = uint8(i * 7919 >> 3)
 	}
-	sizes := map[Style]float64{Oil: 0.0065, Mosaic: 0.022, Neon: 0.002, Pencil: 0.002, ASCII: 0.015, Emboss: 0.002}
-	names := map[Style]string{Oil: "oil", Mosaic: "mosaic", Neon: "neon", Pencil: "pencil", ASCII: "ascii", Emboss: "emboss"}
-	for _, s := range []Style{Oil, Mosaic, Neon, Pencil, ASCII, Emboss} {
+	sizes := map[Style]float64{
+		Oil: 0.0065, Mosaic: 0.022, Neon: 0.002, Pencil: 0.002, ASCII: 0.015, Emboss: 0.002,
+		Pointillism: 0.0046, Posterize: 0.0046, Watercolor: 0.0046,
+	}
+	names := map[Style]string{
+		Oil: "oil", Mosaic: "mosaic", Neon: "neon", Pencil: "pencil", ASCII: "ascii", Emboss: "emboss",
+		Pointillism: "pointillism", Posterize: "posterize", Watercolor: "watercolor",
+	}
+	for _, s := range []Style{Oil, Mosaic, Neon, Pencil, ASCII, Emboss, Pointillism, Posterize, Watercolor} {
 		b.Run(names[s], func(b *testing.B) {
 			img := image.NewRGBA(src.Rect)
 			for b.Loop() {

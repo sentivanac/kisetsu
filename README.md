@@ -170,8 +170,9 @@ default.
 author, license and source, a clock with the date if you like, and the
 text of a file you choose, each in a corner of your choice; a **style**
 that redraws the picture as an oil painting, a mosaic, neon edges, a
-pencil drawing, ASCII characters or a relief (emboss), or one of them at
-random for each image, in three sizes and at full or partial strength; and effects that make text and desktop
+pencil drawing, ASCII characters, a relief (emboss), dots of colour
+(pointillism), a poster or a watercolour, or one of them at random for
+each image, in three sizes and at full or partial strength; and effects that make text and desktop
 icons easier to read on bright images: darken, blur, black and white or
 sepia, darker edges. Kisetsu draws them on a copy of the image cut to your
 screen size; the image in the library is not changed. Good to know:

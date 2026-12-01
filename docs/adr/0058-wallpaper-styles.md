@@ -24,10 +24,12 @@ by default:
 | Pencil | the same edges, dark on paper | as neon |
 | ASCII | ` .:-=+*#%@` in Go Mono, in the cell's colour on black | letters of 10, 16 or 24 px |
 | Emboss | the picture's colours shaded as a relief lit from the top left | depth: 1, 2 or 4 px |
+| Pointillism (0.11.0) | dots of the picture's colours, more vivid, over the picture blurred and lightened | dots of radius 3, 5 or 8 px |
+| Posterize (0.11.0) | the oil filter, then hue and saturation in a few steps and lightness in 5 bands | shapes of 2, 5 or 10 px |
+| Watercolor (0.11.0) | the oil filter twice, blurred, lightened towards paper, darker where a wash ends, mottled and grainy | brush 3, 5 or 8 px |
 
-- **Random** (added in 0.11.0) gives each image one of oil painting,
-  mosaic, ASCII and emboss; neon and pencil suit fewer pictures and are
-  left out. The choice comes from a hash of the image's path, not from a
+- **Random** (added in 0.11.0) gives each image one of the styles except
+  neon and pencil, which suit fewer pictures. The choice comes from a hash of the image's path, not from a
   random number: an image keeps its style while the clock redraws it
   (the kept base is reused) and after the agent restarts, and has the
   same style when it comes again. Size and strength apply to whichever
@@ -35,7 +37,7 @@ by default:
 - **Only one style at a time**: they redraw the whole picture, and two
   together make no sense.
 - **Size** has three levels, named after what it changes in that style
-  (Brush, Tiles, Letters, Lines, Depth), stored as shares of the screen
+  (Brush, Tiles, Letters, Lines, Depth, Dots, Shapes), stored as shares of the screen
   height so a style looks alike on any screen. **Strength** (100, 75 or
   50 %) mixes the original back in. No sliders, as in ADR 0050.
 - **First in the chain**, before blur, colours, darkening and the
@@ -52,6 +54,16 @@ by default:
   rows at a time, from running sums, so memory stays small and the cost
   does not depend on the brush size.
 - Everything is split between the processor's cores, like the blur.
+  Pointillism draws its dots on every core in the same order, each core
+  only on its band of rows, so they overlap as on one core.
+- **Pointillism and watercolour are random but fixed**: the dots come
+  from a generator with a fixed seed, and the paper's grain and mottling
+  from a hash of the pixel's position, so an image looks the same each
+  time it is drawn.
+- **Posterize keeps the hue.** A palette of 5 to 10 colours found in the
+  picture (k-means) was tried first: it lost small areas of a strong
+  colour (a red sun) and turned a photograph olive. Banding only the
+  lightness keeps a red sun red and a blue sky blue.
 - Settings are stored with the other wallpaper settings (`style`,
   `styleSize`, `styleMix`); settings from earlier versions load with no
   style, and earlier versions ignore the new fields.
@@ -68,6 +80,9 @@ size (`go test -bench Styles ./internal/overlay/`):
 | Emboss | 0.09 s |
 | Oil painting | 0.37 s (1.24 s on one core) |
 | Neon edges, pencil | 0.5 s, mostly the blur before finding edges |
+| Posterize | 0.35 s |
+| Pointillism | 0.57 s |
+| Watercolor | 1.3 s: the oil filter twice and two blurs |
 
 A 1920×1080 screen has a quarter of the pixels. A style is computed once
 per wallpaper; the clock redraws only the text (ADR 0047).
@@ -78,7 +93,9 @@ Unit tests for every style on a plain image; the oil filter keeps a hard
 edge and evens out a checkerboard; a mosaic tile's mean and its joints;
 neon and pencil at an edge and away from it; the side of the emboss
 facing the light; ASCII draws only on the bright half of an image;
-strength 50 %; validation of the new settings and loading those of
+strength 50 %; pointillism the same in two runs and in the colours under
+the dots; posterize at most 5 tones and a red area still red; watercolour
+paler than the picture and darker at a wash's edge; validation of the new settings and loading those of
 0.9.0. Run with the race detector, since cells and rows are drawn in
 parallel. The styles were rendered from two wallpapers with the real code
 and compared with the samples.
@@ -90,5 +107,6 @@ and compared with the samples.
 - **One-colour ASCII and grey emboss as styles of their own:** Colors
   gives both.
 - **Sliders for size and strength:** more choice than a wallpaper needs.
-- **More styles at once** (pointillism, posterize, watercolour): the
-  first round is these six; others can follow when they prove worth it.
+- **More styles at once:** the first round was six; pointillism,
+  posterize and watercolour followed in 0.11.0, after sample images of
+  several variants of each.

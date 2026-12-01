@@ -68,6 +68,9 @@ describe('styleSize', () => {
         expect(styleSize('ascii').label).toBe('Letters');
         expect(styleSize('neon').label).toBe('Lines');
         expect(styleSize('random').label).toBe('Size');
+        expect(styleSize('watercolor').label).toBe('Brush');
+        expect(styleSize('pointillism').label).toBe('Dots');
+        expect(styleSize('posterize').label).toBe('Shapes');
         expect(styleSize('emboss').options.map((o) => o.label)).toEqual(['Shallow', 'Medium', 'Deep']);
     });
 

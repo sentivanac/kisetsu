@@ -115,6 +115,9 @@ export const styles: {value: string; label: string}[] = [
     {value: 'pencil', label: 'Pencil'},
     {value: 'ascii', label: 'ASCII'},
     {value: 'emboss', label: 'Emboss'},
+    {value: 'pointillism', label: 'Pointillism'},
+    {value: 'posterize', label: 'Posterize'},
+    {value: 'watercolor', label: 'Watercolor'},
     {value: 'random', label: 'Random'},
 ];
 
@@ -128,7 +131,12 @@ export function styleSize(style: string): {label: string; options: {value: strin
     ];
     switch (style) {
         case 'oil':
+        case 'watercolor':
             return {label: 'Brush', options: sizes('Small', 'Medium', 'Large')};
+        case 'pointillism':
+            return {label: 'Dots', options: sizes('Small', 'Medium', 'Large')};
+        case 'posterize':
+            return {label: 'Shapes', options: sizes('Small', 'Medium', 'Large')};
         case 'mosaic':
             return {label: 'Tiles', options: sizes('Small', 'Medium', 'Large')};
         case 'ascii':

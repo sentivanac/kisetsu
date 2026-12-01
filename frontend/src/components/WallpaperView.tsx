@@ -569,7 +569,7 @@ export function WallpaperView({active}: Props) {
                 </label>
                 <p className="muted small">
                     A style redraws the picture; with Colors it can also be black and white or sepia. Random gives
-                    each image one of oil painting, mosaic, ASCII or emboss, and keeps it for that image. The other
+                    each image one of the styles except neon edges and pencil, and keeps it for that image. The other
                     effects make text and desktop icons easier to read on bright or busy images.
                 </p>
 

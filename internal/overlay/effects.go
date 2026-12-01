@@ -208,10 +208,12 @@ func vignette(img *image.RGBA, strength float64) {
 
 func forPixels(img *image.RGBA, f func(p []uint8)) {
 	w, h := img.Rect.Dx(), img.Rect.Dy()
-	for y := range h {
-		row := img.Pix[y*img.Stride : y*img.Stride+w*4]
-		for x := 0; x < len(row); x += 4 {
-			f(row[x : x+4])
+	parallel(h, func(from, to int) {
+		for y := from; y < to; y++ {
+			row := img.Pix[y*img.Stride : y*img.Stride+w*4]
+			for x := 0; x < len(row); x += 4 {
+				f(row[x : x+4])
+			}
 		}
-	}
+	})
 }

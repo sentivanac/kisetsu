@@ -264,7 +264,7 @@ func TestSettings(t *testing.T) {
 		func(s *Settings) { s.Blur = "" },
 		func(s *Settings) { s.Tone = "purple" },
 		func(s *Settings) { s.TextFileSize = "tiny" },
-		func(s *Settings) { s.Style = "watercolor" },
+		func(s *Settings) { s.Style = "charcoal" },
 		func(s *Settings) { s.StyleSize = "" },
 		func(s *Settings) { s.StyleMix = 60 },
 	} {
@@ -511,8 +511,8 @@ func TestRandomStyle(t *testing.T) {
 	if !s.Any() {
 		t.Error("a random style alone draws nothing")
 	}
-	// The same image keeps its style; images get all four, never neon or
-	// pencil.
+	// The same image keeps its style; images get all seven, never neon
+	// or pencil.
 	seen := map[overlay.Style]bool{}
 	for i := range 100 {
 		path := fmt.Sprintf("/images/%d.jpg", i)
@@ -522,7 +522,10 @@ func TestRandomStyle(t *testing.T) {
 		}
 		seen[e.Style] = true
 	}
-	want := map[overlay.Style]bool{overlay.Oil: true, overlay.Mosaic: true, overlay.ASCII: true, overlay.Emboss: true}
+	want := map[overlay.Style]bool{
+		overlay.Oil: true, overlay.Mosaic: true, overlay.ASCII: true, overlay.Emboss: true,
+		overlay.Pointillism: true, overlay.Posterize: true, overlay.Watercolor: true,
+	}
 	if !maps.Equal(seen, want) {
 		t.Errorf("styles %v, want %v", seen, want)
 	}

@@ -7,8 +7,17 @@ follow [Semantic Versioning](https://semver.org/).
 ## [0.11.0] - Unreleased
 
 ### On the wallpaper
-- **Random** style: each image gets one of oil painting, mosaic, ASCII or
-  emboss, and keeps it while it is shown and when it comes again.
+- Three new styles: **Pointillism** (dense dots of colour), **Posterize**
+  (the picture's colours in a few flat tones) and **Watercolor** (pale
+  washes on paper, darker at their edges).
+- **Random** style: each image gets one of the styles except neon edges
+  and pencil, and keeps it while it is shown and when it comes again.
+
+### Window
+- An older Kisetsu started on a library that a newer one has changed (for
+  example after going back to an older `.deb`) now says so in a small
+  window, with how to install the newest version, instead of not opening
+  at all. The library is not touched.
 
 ## [0.10.0] - 2026-11-27
 
