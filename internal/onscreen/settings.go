@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"hash/fnv"
 	"path/filepath"
 
 	"github.com/sentivanac/kisetsu/internal/overlay"
@@ -88,7 +89,25 @@ const (
 	StylePencil Style = "pencil"
 	StyleASCII  Style = "ascii"
 	StyleEmboss Style = "emboss"
+	// StyleRandom picks one of randomStyles for each image.
+	StyleRandom Style = "random"
 )
+
+// randomStyles are the styles Random picks from: the edges of neon and
+// pencil suit fewer pictures, so they are left out.
+var randomStyles = []Style{StyleOil, StyleMosaic, StyleASCII, StyleEmboss}
+
+// pick returns the style for the image at path. Random hashes the path, so
+// an image keeps its style while it is shown: the clock's redraws reuse
+// the same base, and a restarted agent draws it the same way.
+func (st Style) pick(path string) Style {
+	if st != StyleRandom {
+		return st
+	}
+	h := fnv.New32a()
+	h.Write([]byte(path))
+	return randomStyles[h.Sum32()%uint32(len(randomStyles))]
+}
 
 var styles = map[Style]overlay.Style{
 	StyleNone: overlay.NoStyle, StyleOil: overlay.Oil, StyleMosaic: overlay.Mosaic,
@@ -173,7 +192,7 @@ var DefaultSettings = Settings{
 
 // Any reports whether anything is drawn: text or an effect.
 func (s Settings) Any() bool {
-	return s.Credit || s.Live() || !s.effects().None()
+	return s.Credit || s.Live() || !s.effects("").None()
 }
 
 // Live reports whether anything is drawn that the agent keeps up to date:
@@ -182,15 +201,15 @@ func (s Settings) Live() bool {
 	return s.Clock || s.TextFile
 }
 
-// effects returns the effects to apply to the image.
-func (s Settings) effects() overlay.Effects {
+// effects returns the effects to apply to the image at path.
+func (s Settings) effects(path string) overlay.Effects {
 	e := overlay.Effects{Darken: darkenShares[s.Darken], Blur: blurShares[s.Blur], Tone: tones[s.Tone]}
 	if s.Vignette {
 		e.Vignette = vignetteStrength
 	}
-	if s.Style != StyleNone {
-		e.Style = styles[s.Style]
-		e.StyleSize = styleShares[s.Style][s.StyleSize]
+	if style := s.Style.pick(path); style != StyleNone {
+		e.Style = styles[style]
+		e.StyleSize = styleShares[style][s.StyleSize]
 		e.Keep = float64(100-s.StyleMix) / 100
 	}
 	return e
@@ -226,7 +245,7 @@ func (s Settings) Validate() error {
 	if _, ok := tones[s.Tone]; !ok {
 		errs = append(errs, fmt.Errorf("unknown tone %q", s.Tone))
 	}
-	if _, ok := styles[s.Style]; !ok {
+	if _, ok := styles[s.Style]; !ok && s.Style != StyleRandom {
 		errs = append(errs, fmt.Errorf("unknown style %q", s.Style))
 	}
 	if _, ok := lineShares[s.StyleSize]; !ok {

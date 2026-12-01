@@ -67,6 +67,7 @@ describe('styleSize', () => {
         expect(styleSize('oil').label).toBe('Brush');
         expect(styleSize('ascii').label).toBe('Letters');
         expect(styleSize('neon').label).toBe('Lines');
+        expect(styleSize('random').label).toBe('Size');
         expect(styleSize('emboss').options.map((o) => o.label)).toEqual(['Shallow', 'Medium', 'Deep']);
     });
 

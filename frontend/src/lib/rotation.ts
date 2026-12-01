@@ -115,6 +115,7 @@ export const styles: {value: string; label: string}[] = [
     {value: 'pencil', label: 'Pencil'},
     {value: 'ascii', label: 'ASCII'},
     {value: 'emboss', label: 'Emboss'},
+    {value: 'random', label: 'Random'},
 ];
 
 // styleSize names a style's size setting after what it changes, with its
@@ -134,6 +135,8 @@ export function styleSize(style: string): {label: string; options: {value: strin
             return {label: 'Letters', options: sizes('Small', 'Medium', 'Large')};
         case 'emboss':
             return {label: 'Depth', options: sizes('Shallow', 'Medium', 'Deep')};
+        case 'random':
+            return {label: 'Size', options: sizes('Small', 'Medium', 'Large')};
         default:
             return {label: 'Lines', options: sizes('Thin', 'Medium', 'Thick')};
     }

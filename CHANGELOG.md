@@ -4,6 +4,12 @@ All notable changes to Kisetsu are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions
 follow [Semantic Versioning](https://semver.org/).
 
+## [0.11.0] - Unreleased
+
+### On the wallpaper
+- **Random** style: each image gets one of oil painting, mosaic, ASCII or
+  emboss, and keeps it while it is shown and when it comes again.
+
 ## [0.10.0] - 2026-11-27
 
 ### On the wallpaper

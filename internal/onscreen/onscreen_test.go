@@ -2,11 +2,13 @@ package onscreen
 
 import (
 	"context"
+	"fmt"
 	"image"
 	"image/color"
 	"image/jpeg"
 	"io"
 	"log/slog"
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
@@ -472,7 +474,7 @@ func TestSettingsFromBeforeTheStyles(t *testing.T) {
 		got.Darken != LevelLight || got.Tone != ToneSepia {
 		t.Errorf("loaded %+v, %v", got, err)
 	}
-	if got.effects().Style != overlay.NoStyle {
+	if got.effects("").Style != overlay.NoStyle {
 		t.Error("old settings got a style")
 	}
 }
@@ -480,7 +482,7 @@ func TestSettingsFromBeforeTheStyles(t *testing.T) {
 func TestStyleSettings(t *testing.T) {
 	s := DefaultSettings
 	s.Style, s.StyleSize, s.StyleMix = StyleMosaic, Large, 75
-	e := s.effects()
+	e := s.effects("")
 	if e.Style != overlay.Mosaic || e.StyleSize != 0.044 || e.Keep != 0.25 {
 		t.Errorf("effects %+v", e)
 	}
@@ -497,6 +499,32 @@ func TestStyleSettings(t *testing.T) {
 				t.Errorf("%s has no %s size", style, size)
 			}
 		}
+	}
+}
+
+func TestRandomStyle(t *testing.T) {
+	s := DefaultSettings
+	s.Style = StyleRandom
+	if err := s.Validate(); err != nil {
+		t.Fatal(err)
+	}
+	if !s.Any() {
+		t.Error("a random style alone draws nothing")
+	}
+	// The same image keeps its style; images get all four, never neon or
+	// pencil.
+	seen := map[overlay.Style]bool{}
+	for i := range 100 {
+		path := fmt.Sprintf("/images/%d.jpg", i)
+		e := s.effects(path)
+		if e != s.effects(path) {
+			t.Fatalf("%s: the style changed", path)
+		}
+		seen[e.Style] = true
+	}
+	want := map[overlay.Style]bool{overlay.Oil: true, overlay.Mosaic: true, overlay.ASCII: true, overlay.Emboss: true}
+	if !maps.Equal(seen, want) {
+		t.Errorf("styles %v, want %v", seen, want)
 	}
 }
 

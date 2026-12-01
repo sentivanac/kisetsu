@@ -25,6 +25,13 @@ by default:
 | ASCII | ` .:-=+*#%@` in Go Mono, in the cell's colour on black | letters of 10, 16 or 24 px |
 | Emboss | the picture's colours shaded as a relief lit from the top left | depth: 1, 2 or 4 px |
 
+- **Random** (added in 0.11.0) gives each image one of oil painting,
+  mosaic, ASCII and emboss; neon and pencil suit fewer pictures and are
+  left out. The choice comes from a hash of the image's path, not from a
+  random number: an image keeps its style while the clock redraws it
+  (the kept base is reused) and after the agent restarts, and has the
+  same style when it comes again. Size and strength apply to whichever
+  style is picked; the size is then just called Size.
 - **Only one style at a time**: they redraw the whole picture, and two
   together make no sense.
 - **Size** has three levels, named after what it changes in that style

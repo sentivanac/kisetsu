@@ -263,7 +263,7 @@ func (s *Service) compose(ctx context.Context, e library.Entry, path string, cfg
 			Size:   max(minFontSize, int(math.Round(float64(screen.Height)*creditShare))),
 		})
 	}
-	base, err := s.baseOf(path, screen.Width, screen.Height, cfg.effects(), cfg.Live() && s.KeepBase)
+	base, err := s.baseOf(path, screen.Width, screen.Height, cfg.effects(path), cfg.Live() && s.KeepBase)
 	if err != nil {
 		return "", err
 	}
