@@ -4,7 +4,7 @@ All notable changes to Kisetsu are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions
 follow [Semantic Versioning](https://semver.org/).
 
-## [0.12.0] - Unreleased
+## [0.12.0] - 2026-12-01
 
 ### Languages
 - Kisetsu speaks **Serbian** (Latin script) as well as English: the
