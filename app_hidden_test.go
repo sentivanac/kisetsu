@@ -36,14 +36,14 @@ func TestHideAndShowAgain(t *testing.T) {
 	if list, _ := app.ListHidden(); len(list) != 0 {
 		t.Errorf("hidden after showing again: %+v", list)
 	}
-	if err := app.HideImage(99999); apperr.ToPublic(err).Code != apperr.InvalidInput {
+	if err := app.HideImage(99999); apperr.ToPublic(err, "en").Code != apperr.InvalidInput {
 		t.Errorf("hiding a missing image: %v", err)
 	}
 }
 
 func TestHideCurrentWallpaper(t *testing.T) {
 	app, _, id := appWithFolder(t)
-	if _, err := app.HideCurrentWallpaper(); apperr.ToPublic(err).Code != apperr.InvalidInput {
+	if _, err := app.HideCurrentWallpaper(); apperr.ToPublic(err, "en").Code != apperr.InvalidInput {
 		t.Errorf("no wallpaper yet: %v", err)
 	}
 	page, _ := app.ListFolder(id, 0, 10)

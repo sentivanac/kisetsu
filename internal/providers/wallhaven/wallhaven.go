@@ -18,6 +18,7 @@ import (
 
 	"golang.org/x/time/rate"
 
+	"github.com/sentivanac/kisetsu/internal/i18n"
 	"github.com/sentivanac/kisetsu/internal/images"
 	"github.com/sentivanac/kisetsu/internal/providers"
 )
@@ -284,7 +285,7 @@ func (w wallpaper) toImage() images.Image {
 		SourceURL: sourceURL(w.Source),
 		License: images.License{
 			Status: images.LicenseUnknown,
-			Notice: licenseNotice,
+			Notice: i18n.Mark(licenseNotice),
 		},
 	}
 }

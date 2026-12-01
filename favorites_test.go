@@ -63,6 +63,25 @@ func TestFavoritesUseAnExistingCollection(t *testing.T) {
 	}
 }
 
+func TestFavoritesInTheChosenLanguage(t *testing.T) {
+	app, _, folder := appWithFolder(t)
+	if _, err := app.SetLanguage("sr"); err != nil {
+		t.Fatal(err)
+	}
+	page, _ := app.ListFolder(folder, 0, 10)
+	if err := app.AddToFavorites(page.Items[0].ID); err != nil {
+		t.Fatal(err)
+	}
+	cols, _ := app.ListCollections()
+	if len(cols) != 1 || cols[0].Name != "Omiljene" {
+		t.Errorf("collections: %+v; want Omiljene", cols)
+	}
+	// A collection named so in another language is the favorites too.
+	if !isFavoritesName("omiljene") || !isFavoritesName("Favorites") || isFavoritesName("Favs") {
+		t.Error("isFavoritesName")
+	}
+}
+
 func TestFavoriteFetchedImageIsKept(t *testing.T) {
 	data := jpegBytes(t)
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.Write(data) }))

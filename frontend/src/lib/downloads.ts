@@ -1,6 +1,7 @@
 // Download state for the UI, built from "download:progress" events.
 
 import {BackendError, describeError} from './backend';
+import type {T} from './locales';
 
 export const downloadProgressEvent = 'download:progress';
 
@@ -50,35 +51,31 @@ export function percent(p: DownloadProgress): number | null {
 }
 
 // downloadLabel is the text of the download button.
-export function downloadLabel(p: DownloadProgress | undefined, inLibrary: boolean): string {
-    if (inLibrary || p?.state === 'done' || p?.state === 'duplicate') return 'In your library';
+export function downloadLabel(t: T, p: DownloadProgress | undefined, inLibrary: boolean): string {
+    if (inLibrary || p?.state === 'done' || p?.state === 'duplicate') return t('download.inLibrary');
     switch (p?.state) {
         case 'queued':
-            return 'Waiting…';
+            return t('download.waiting');
         case 'downloading': {
             const pct = percent(p);
-            return pct === null ? 'Downloading…' : `Downloading ${pct}%`;
+            return pct === null ? t('download.downloading') : t('download.downloadingPercent', {percent: pct});
         }
         case 'processing':
-            return 'Checking image…';
+            return t('download.checking');
         case 'failed':
-            return 'Try again';
+            return t('download.tryAgain');
     }
-    return 'Download';
+    return t('download.download');
 }
 
 // downloadMessage explains the outcome of a finished download, if needed.
-export function downloadMessage(p: DownloadProgress | undefined): string | null {
+export function downloadMessage(t: T, p: DownloadProgress | undefined): string | null {
     if (!p) return null;
-    if (p.state === 'failed' && p.error) return describeError(p.error);
-    if (p.state === 'duplicate') return 'An identical file was already in your library.';
+    if (p.state === 'failed' && p.error) return describeError(t, p.error);
+    if (p.state === 'duplicate') return t('download.identical');
     const similar = p.similarIds?.length ?? 0;
-    if (p.state === 'done' && similar > 0) {
-        return similar === 1
-            ? 'Saved. It looks like an image already in your library.'
-            : `Saved. It looks like ${similar} images already in your library.`;
-    }
-    if (p.state === 'done') return 'Saved to your library.';
+    if (p.state === 'done' && similar > 0) return t('download.savedSimilar', {count: similar});
+    if (p.state === 'done') return t('download.saved');
     return null;
 }
 
@@ -113,6 +110,7 @@ export interface DownloadChoice {
 // Without an original larger than the screen there is nothing to choose.
 // original is null when its size is not known.
 export function downloadChoices(
+    t: T,
     original: Size | null,
     screenCopy: Size | null,
     preferred: DownloadSize,
@@ -120,14 +118,14 @@ export function downloadChoices(
     const text = (s: Size) => `${s.width} × ${s.height}`;
     const first: DownloadChoice = {
         size: 'original',
-        label: original ? `Original · ${text(original)}` : 'Original',
-        menuLabel: original ? `As original · ${text(original)}` : 'As original',
+        label: original ? t('download.originalSize', {size: text(original)}) : t('download.original'),
+        menuLabel: original ? t('download.asOriginalSize', {size: text(original)}) : t('download.asOriginal'),
     };
     if (!screenCopy) return [first];
     const second: DownloadChoice = {
         size: 'screen',
-        label: `Screen copy · ${text(screenCopy)}`,
-        menuLabel: `As screen copy · ${text(screenCopy)}`,
+        label: t('download.screenCopySize', {size: text(screenCopy)}),
+        menuLabel: t('download.asScreenCopySize', {size: text(screenCopy)}),
     };
     return preferred === 'screen' ? [second, first] : [first, second];
 }

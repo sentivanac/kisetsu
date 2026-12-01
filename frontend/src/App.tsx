@@ -11,16 +11,19 @@ import {SearchPanel} from './components/SearchPanel';
 import {LibraryView} from './components/LibraryView';
 import {WallpaperView} from './components/WallpaperView';
 import {AboutDialog} from './components/AboutDialog';
+import {useI18n} from './components/LanguageProvider';
+import type {Key} from './lib/locales';
 
 type Tab = 'search' | 'library' | 'wallpaper';
 
-const tabs: {id: Tab; label: string}[] = [
-    {id: 'search', label: 'Search'},
-    {id: 'library', label: 'Library'},
-    {id: 'wallpaper', label: 'Wallpaper'},
+const tabs: {id: Tab; label: Key}[] = [
+    {id: 'search', label: 'tabs.search'},
+    {id: 'library', label: 'tabs.library'},
+    {id: 'wallpaper', label: 'tabs.wallpaper'},
 ];
 
 function App() {
+    const {t} = useI18n();
     const [status, setStatus] = useState<main.Status | null>(null);
     const [error, setError] = useState<BackendError | null>(null);
     const [tab, setTab] = useState<Tab>('search');
@@ -53,7 +56,7 @@ function App() {
 
     // Images from the user's own folders have no search source (ADR 0053).
     const sourceName = (id: string) =>
-        id === 'folder' ? 'Local folder' : (sources.find((p) => p.id === id)?.name ?? id);
+        id === 'folder' ? t('app.localFolder') : (sources.find((p) => p.id === id)?.name ?? id);
 
     // Every tab keeps its own scroll position. It is stored when leaving the
     // tab, because an element that is not shown may lose it.
@@ -95,7 +98,7 @@ function App() {
     // Arrow keys move between tabs, as in the WAI-ARIA tabs pattern.
     function onTabKey(event: KeyboardEvent) {
         if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
-        const index = tabs.findIndex((t) => t.id === tab);
+        const index = tabs.findIndex((item) => item.id === tab);
         const next = tabs[(index + (event.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length];
         showTab(next.id);
         document.getElementById(`tab-${next.id}`)?.focus();
@@ -107,20 +110,20 @@ function App() {
                 <h1 className="title">
                     Kisetsu <span lang="ja">季節</span>
                 </h1>
-                <nav className="tabs" role="tablist" aria-label="Views" onKeyDown={onTabKey}>
-                    {tabs.map((t) => (
+                <nav className="tabs" role="tablist" aria-label={t('app.views')} onKeyDown={onTabKey}>
+                    {tabs.map((item) => (
                         <button
-                            key={t.id}
-                            id={`tab-${t.id}`}
+                            key={item.id}
+                            id={`tab-${item.id}`}
                             type="button"
                             role="tab"
-                            aria-selected={tab === t.id}
-                            aria-controls={`panel-${t.id}`}
-                            tabIndex={tab === t.id ? 0 : -1}
+                            aria-selected={tab === item.id}
+                            aria-controls={`panel-${item.id}`}
+                            tabIndex={tab === item.id ? 0 : -1}
                             className="tab"
-                            onClick={() => t.id !== tab && showTab(t.id)}
+                            onClick={() => item.id !== tab && showTab(item.id)}
                         >
-                            {t.label}
+                            {t(item.label)}
                         </button>
                     ))}
                 </nav>
@@ -140,13 +143,13 @@ function App() {
             </main>
 
             <footer className="app-footer" aria-live="polite">
-                {error && <span className="error">{describeError(error)}</span>}
+                {error && <span className="error">{describeError(t, error)}</span>}
                 {status && (
                     // Details for bug reports stay available on hover.
                     <button
                         type="button"
                         className="footer-about"
-                        title={`About Kisetsu · ${status.app.platform} · database schema v${status.database.schemaVersion} · ${status.database.path}`}
+                        title={`${t('app.about')} · ${status.app.platform} · database schema v${status.database.schemaVersion} · ${status.database.path}`}
                         onClick={() => setShowAbout(true)}
                     >
                         {status.app.name} {status.app.version}
@@ -156,10 +159,10 @@ function App() {
                     <button
                         type="button"
                         className="footer-about footer-update"
-                        title="Opens the release page in your browser"
+                        title={t('app.updateHelp')}
                         onClick={() => BrowserOpenURL(update.url)}
                     >
-                        Version {update.available} is available{update.viaSystem && " in your system's updates"}
+                        {t(update.viaSystem ? 'app.updateViaSystem' : 'app.update', {version: update.available})}
                     </button>
                 )}
             </footer>

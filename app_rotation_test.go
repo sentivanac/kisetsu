@@ -125,7 +125,7 @@ func TestFailedAgentLeavesRotationOff(t *testing.T) {
 	fake.enableErr = autostart.ErrForeign
 
 	_, err := app.SaveRotation(RotationSettings{Enabled: true, Interval: "1h", Order: "random"})
-	if pub := apperr.ToPublic(err); pub.Code != apperr.InvalidInput || !strings.Contains(pub.Message, "not created by Kisetsu") {
+	if pub := apperr.ToPublic(err, "en"); pub.Code != apperr.InvalidInput || !strings.Contains(pub.Message, "not created by Kisetsu") {
 		t.Errorf("error = %+v", pub)
 	}
 	cfg, _ := rotation.LoadSettings(app.ctx, app.settings)
@@ -135,7 +135,7 @@ func TestFailedAgentLeavesRotationOff(t *testing.T) {
 
 	fake.enableErr = autostart.ErrTemporaryExecutable
 	_, err = app.SaveRotation(RotationSettings{Enabled: true, Interval: "1h", Order: "random"})
-	if !strings.Contains(apperr.ToPublic(err).Message, "temporary build") {
+	if !strings.Contains(apperr.ToPublic(err, "en").Message, "temporary build") {
 		t.Errorf("temporary build: %v", err)
 	}
 }
@@ -144,7 +144,7 @@ func TestSaveRotationRejectsInvalidSettings(t *testing.T) {
 	app := newTestApp(t, &stubProvider{})
 
 	_, err := app.SaveRotation(RotationSettings{Enabled: true, Interval: "5s", Order: "random"})
-	if apperr.ToPublic(err).Code != apperr.InvalidInput {
+	if apperr.ToPublic(err, "en").Code != apperr.InvalidInput {
 		t.Errorf("err = %v", err)
 	}
 	if app.agent.(*fakeAgent).autostart {
@@ -221,7 +221,7 @@ func TestNextWallpaper(t *testing.T) {
 	app := newTestApp(t, &stubProvider{})
 
 	_, err := app.NextWallpaper()
-	if pub := apperr.ToPublic(err); pub.Code != apperr.InvalidInput || !strings.Contains(pub.Message, "no images") {
+	if pub := apperr.ToPublic(err, "en"); pub.Code != apperr.InvalidInput || !strings.Contains(pub.Message, "no images") {
 		t.Errorf("empty library: %+v", pub)
 	}
 
@@ -239,7 +239,7 @@ func TestNextWallpaper(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer unlock()
-	if _, err := app.NextWallpaper(); !strings.Contains(apperr.ToPublic(err).Message, "already being changed") {
+	if _, err := app.NextWallpaper(); !strings.Contains(apperr.ToPublic(err, "en").Message, "already being changed") {
 		t.Errorf("while locked: %v", err)
 	}
 }
@@ -250,7 +250,7 @@ func TestNextWallpaperOnUnsupportedDesktop(t *testing.T) {
 	app.rotation.Screen.(*onscreen.Service).Setter = &fakeWallpaper{err: fmt.Errorf("%w: %q", wallpaper.ErrUnsupportedDesktop, "cinnamon")}
 
 	_, err := app.NextWallpaper()
-	if pub := apperr.ToPublic(err); pub.Code != Unsupported || pub.Message != unsupportedDesktopMessage {
+	if pub := apperr.ToPublic(err, "en"); pub.Code != Unsupported || pub.Message != unsupportedDesktopMessage {
 		t.Errorf("got %+v", pub)
 	}
 }
@@ -281,7 +281,7 @@ func TestRotationFromSavedSearch(t *testing.T) {
 	}
 
 	_, err = app.SaveRotation(RotationSettings{Interval: "1h", Order: "random", SavedSearchID: saved.ID, CollectionID: 3})
-	if apperr.ToPublic(err).Code != apperr.InvalidInput {
+	if apperr.ToPublic(err, "en").Code != apperr.InvalidInput {
 		t.Errorf("both sources: %v", err)
 	}
 }
@@ -322,7 +322,7 @@ func TestShowInTrayLeavesTheSettingOffWhenTheAgentFails(t *testing.T) {
 	app := newTestApp(t, &stubProvider{})
 	app.agent.(*fakeAgent).enableErr = autostart.ErrForeign
 
-	if _, err := app.SetShowInTray(true); apperr.ToPublic(err).Code != apperr.InvalidInput {
+	if _, err := app.SetShowInTray(true); apperr.ToPublic(err, "en").Code != apperr.InvalidInput {
 		t.Errorf("err = %v", err)
 	}
 	if state, _ := app.GetRotation(); state.ShowInTray {

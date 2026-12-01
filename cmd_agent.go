@@ -142,7 +142,7 @@ func runAgent(args []string) int {
 			return a.ChangeNow(ctx)
 		},
 		favorite: func(ctx context.Context) error {
-			favs := favorites{settings: store, library: c.lib, fetched: c.fetchedService()}
+			favs := favorites{settings: store, library: c.lib, fetched: c.fetchedService(), lang: c.language}
 			return favoriteCurrentWallpaper(ctx, favs, rotation.NewHistory(c.db))
 		},
 		hide: func(ctx context.Context) error {
@@ -185,8 +185,9 @@ func runAgent(args []string) int {
 			st, err := checker.State(ctx)
 			return st.Available, err
 		},
-		open:  func() error { return openWindow() },
-		about: func() error { return openWindow(aboutArg) },
+		open:     func() error { return openWindow() },
+		about:    func() error { return openWindow(aboutArg) },
+		language: c.language,
 	}, func() {
 		quit.Store(true)
 		// The window closes first: while it is open, it may start the agent.

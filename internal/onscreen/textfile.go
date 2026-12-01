@@ -31,13 +31,16 @@ const (
 )
 
 // textFileProblem is a reason not to show the file's content; the
-// wallpaper shows the message instead.
-type textFileProblem struct{ msg string }
+// wallpaper shows the message instead, in the user's language.
+type textFileProblem struct {
+	format string
+	args   []any
+}
 
-func (p *textFileProblem) Error() string { return p.msg }
+func (p *textFileProblem) Error() string { return fmt.Sprintf(p.format, p.args...) }
 
 func problem(format string, args ...any) error {
-	return &textFileProblem{msg: fmt.Sprintf(format, args...)}
+	return &textFileProblem{format: format, args: args}
 }
 
 // readTextFile returns the lines to draw from the file at path.

@@ -1,5 +1,8 @@
 import {describe, expect, it} from 'vitest';
+import {translator} from './locales';
 import {initialSources, mergeStatuses, nextPages, SourceInfo, SourceStatus, statusLabel, toggleSource} from './sources';
+
+const t = translator('en');
 
 const available: SourceInfo[] = [
     {id: 'wallhaven', name: 'Wallhaven', enabledByDefault: true},
@@ -69,12 +72,12 @@ describe('mergeStatuses', () => {
 
 describe('statusLabel', () => {
     it('summarizes counts and errors', () => {
-        expect(statusLabel(status({count: 24, hasMore: true}))).toBe('Wallhaven: 24 images');
-        expect(statusLabel(status({count: 1}))).toBe('Wallhaven: 1 image (all shown)');
-        expect(statusLabel(status({error: {code: 'provider_unavailable', message: 'Wallhaven could not be reached.'}}))).toBe(
+        expect(statusLabel(t, status({count: 24, hasMore: true}))).toBe('Wallhaven: 24 images');
+        expect(statusLabel(t, status({count: 1}))).toBe('Wallhaven: 1 image (all shown)');
+        expect(statusLabel(t, status({error: {code: 'provider_unavailable', message: 'Wallhaven could not be reached.'}}))).toBe(
             'Wallhaven: Wallhaven could not be reached.',
         );
-        expect(statusLabel(status({error: {code: 'rate_limited', message: 'Too many searches.', retryAfterSeconds: 9}}))).toBe(
+        expect(statusLabel(t, status({error: {code: 'rate_limited', message: 'Too many searches.', retryAfterSeconds: 9}}))).toBe(
             'Wallhaven: Too many searches. Try again in 9 s.',
         );
     });

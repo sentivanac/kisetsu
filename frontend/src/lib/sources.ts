@@ -1,6 +1,7 @@
 // Source selection and per-source paging for multi-source search.
 
 import {describeError, isCanceled} from './backend';
+import type {T} from './locales';
 
 export interface SourceInfo {
     id: string;
@@ -80,8 +81,8 @@ export function mergeStatuses(current: SourceStatus[], updates: SourceStatus[]):
 }
 
 // statusLabel is the short per-source summary shown under the search form.
-export function statusLabel(s: SourceStatus): string {
-    if (s.error) return `${s.name}: ${describeError(s.error)}`;
-    const images = s.count === 1 ? '1 image' : `${s.count} images`;
-    return `${s.name}: ${images}${s.hasMore ? '' : ' (all shown)'}`;
+export function statusLabel(t: T, s: SourceStatus): string {
+    if (s.error) return `${s.name}: ${describeError(t, s.error)}`;
+    const images = t('common.images', {count: s.count});
+    return `${s.name}: ${s.hasMore ? images : t('sources.allShown', {images})}`;
 }

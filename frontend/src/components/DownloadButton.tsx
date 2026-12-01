@@ -9,6 +9,7 @@ import {
     percent,
 } from '../lib/downloads';
 import {SplitButton} from './SplitButton';
+import {useI18n} from './LanguageProvider';
 
 interface Props {
     progress?: DownloadProgress;
@@ -36,11 +37,12 @@ export function DownloadButton({
     onCancel,
     onKeepCopy,
 }: Props) {
+    const {t} = useI18n();
     const active = isActive(progress);
     const saved = inLibrary || progress?.state === 'done' || progress?.state === 'duplicate';
     const pct = progress && active ? percent(progress) : null;
     const failed = !inLibrary && (Boolean(startError) || progress?.state === 'failed');
-    const message = startError && failed ? describeError(startError) : downloadMessage(progress);
+    const message = startError && failed ? describeError(t, startError) : downloadMessage(t, progress);
     const [preferred] = choices;
     const idle = !progress || progress.state === 'canceled';
     const fetchedId = failed ? progress?.fetchedId : undefined;
@@ -51,22 +53,22 @@ export function DownloadButton({
                 <SplitButton
                     label={
                         (saved ? '✓ ' : '') +
-                        (idle && !saved && idleLabel ? idleLabel : downloadLabel(progress, inLibrary))
+                        (idle && !saved && idleLabel ? idleLabel : downloadLabel(t, progress, inLibrary))
                     }
                     disabled={active || saved || !preferred}
                     onClick={() => onDownload(preferred.size)}
-                    menuLabel="Choose the download size"
+                    menuLabel={t('download.chooseSize')}
                     options={choices.map((c) => ({id: c.size, label: c.menuLabel}))}
                     onSelect={(size) => onDownload(size as DownloadSize)}
                 />
                 {active && (
                     <button type="button" className="btn secondary" onClick={onCancel}>
-                        Cancel
+                        {t('common.cancel')}
                     </button>
                 )}
             </div>
             {/* "Get original" without a known size says it all. */}
-            {!active && !saved && preferred && !(idleLabel && preferred.label === 'Original') && (
+            {!active && !saved && preferred && !(idleLabel && preferred.label === t('download.original')) && (
                 <p className="notice">{preferred.label}</p>
             )}
             {active && (
@@ -74,7 +76,7 @@ export function DownloadButton({
                     className="download-progress"
                     max={100}
                     value={pct ?? undefined}
-                    aria-label="Download progress"
+                    aria-label={t('download.progress')}
                 />
             )}
             {message && (failed || progress?.state !== 'failed') && (
@@ -84,7 +86,7 @@ export function DownloadButton({
             )}
             {fetchedId && onKeepCopy ? (
                 <button type="button" className="btn secondary" onClick={() => onKeepCopy(fetchedId)}>
-                    Save the screen copy instead
+                    {t('download.keepScreenCopy')}
                 </button>
             ) : null}
         </div>

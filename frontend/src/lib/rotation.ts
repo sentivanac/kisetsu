@@ -1,44 +1,54 @@
 // Formatting for the Wallpaper tab.
 
-const intervalLabels: Record<string, string> = {
-    '15m': 'Every 15 minutes',
-    '30m': 'Every 30 minutes',
-    '1h': 'Every hour',
-    '3h': 'Every 3 hours',
-    '24h': 'Once a day',
+import type {Key, T} from './locales';
+
+const intervalLabels: Record<string, Key> = {
+    '15m': 'rotation.every15m',
+    '30m': 'rotation.every30m',
+    '1h': 'rotation.every1h',
+    '3h': 'rotation.every3h',
+    '24h': 'rotation.every24h',
 };
 
-export function intervalLabel(interval: string): string {
-    return intervalLabels[interval] ?? interval;
+export function intervalLabel(t: T, interval: string): string {
+    const key = intervalLabels[interval];
+    return key ? t(key) : interval;
 }
+
+// Option is one choice of a <select>.
+export interface Option<V = string> {
+    value: V;
+    label: string;
+}
+
+const options = <V,>(t: T, list: [V, Key][]): Option<V>[] => list.map(([value, key]) => ({value, label: t(key)}));
 
 // relativeTime describes an RFC 3339 time relative to now, e.g.
 // "in 34 min", "5 min ago", "in 2 h 10 min". It returns "" for an empty or
 // unreadable time.
-export function relativeTime(rfc3339: string, now: Date = new Date()): string {
+export function relativeTime(t: T, rfc3339: string, now: Date = new Date()): string {
     if (!rfc3339) return '';
-    const t = new Date(rfc3339);
-    if (Number.isNaN(t.getTime())) return '';
+    const at = new Date(rfc3339);
+    if (Number.isNaN(at.getTime())) return '';
 
-    const diffMs = t.getTime() - now.getTime();
+    const diffMs = at.getTime() - now.getTime();
     // Decide the direction before rounding: Math.round(-0.3) is -0, and
     // -0 >= 0 is true.
-    if (Math.abs(diffMs) < 30_000) return diffMs >= 0 ? 'in less than a minute' : 'just now';
+    if (Math.abs(diffMs) < 30_000) return t(diffMs >= 0 ? 'time.soon' : 'time.justNow');
     const diffMin = Math.round(diffMs / 60000);
     const abs = Math.max(1, Math.abs(diffMin));
 
     let span: string;
     if (abs < 60) {
-        span = `${abs} min`;
+        span = t('time.minutes', {count: abs});
     } else if (abs < 24 * 60) {
-        const h = Math.floor(abs / 60);
-        const m = abs % 60;
-        span = m === 0 ? `${h} h` : `${h} h ${m} min`;
+        const hours = Math.floor(abs / 60);
+        const minutes = abs % 60;
+        span = minutes === 0 ? t('time.hours', {count: hours}) : t('time.hoursMinutes', {hours, minutes});
     } else {
-        const d = Math.round(abs / (24 * 60));
-        span = d === 1 ? '1 day' : `${d} days`;
+        span = t('time.days', {count: Math.round(abs / (24 * 60))});
     }
-    return diffMin > 0 ? `in ${span}` : `${span} ago`;
+    return t(diffMin > 0 ? 'time.in' : 'time.ago', {span});
 }
 
 // clockTime formats an RFC 3339 time as a local time of day.
@@ -77,81 +87,84 @@ export function parseSourceKey(key: string): SourceChoice {
 }
 
 // Corners for text on the wallpaper, in the order offered.
-export const corners: {value: string; label: string}[] = [
-    {value: 'top-left', label: 'Top left'},
-    {value: 'top-right', label: 'Top right'},
-    {value: 'bottom-left', label: 'Bottom left'},
-    {value: 'bottom-right', label: 'Bottom right'},
-];
+export const corners = (t: T) =>
+    options(t, [
+        ['top-left', 'corner.topLeft'],
+        ['top-right', 'corner.topRight'],
+        ['bottom-left', 'corner.bottomLeft'],
+        ['bottom-right', 'corner.bottomRight'],
+    ]);
 
 // Text sizes (the clock, the text file), in the order offered.
-export const clockSizes: {value: string; label: string}[] = [
-    {value: 'small', label: 'Small'},
-    {value: 'medium', label: 'Medium'},
-    {value: 'large', label: 'Large'},
-];
+export const clockSizes = (t: T) =>
+    options(t, [
+        ['small', 'size.small'],
+        ['medium', 'size.medium'],
+        ['large', 'size.large'],
+    ]);
 
 // Strengths of an effect on the wallpaper, in the order offered.
-export const effectLevels: {value: string; label: string}[] = [
-    {value: 'off', label: 'Off'},
-    {value: 'light', label: 'Light'},
-    {value: 'medium', label: 'Medium'},
-    {value: 'strong', label: 'Strong'},
-];
+export const effectLevels = (t: T) =>
+    options(t, [
+        ['off', 'effect.off'],
+        ['light', 'effect.light'],
+        ['medium', 'effect.medium'],
+        ['strong', 'effect.strong'],
+    ]);
 
 // Colors of the wallpaper, in the order offered.
-export const tones: {value: string; label: string}[] = [
-    {value: 'original', label: 'Original'},
-    {value: 'black-and-white', label: 'Black and white'},
-    {value: 'sepia', label: 'Sepia'},
-];
+export const tones = (t: T) =>
+    options(t, [
+        ['original', 'tone.original'],
+        ['black-and-white', 'tone.blackAndWhite'],
+        ['sepia', 'tone.sepia'],
+    ]);
 
 // Styles of the wallpaper (ADR 0058), in the order offered.
-export const styles: {value: string; label: string}[] = [
-    {value: 'none', label: 'None'},
-    {value: 'oil', label: 'Oil painting'},
-    {value: 'mosaic', label: 'Mosaic'},
-    {value: 'neon', label: 'Neon edges'},
-    {value: 'pencil', label: 'Pencil'},
-    {value: 'ascii', label: 'ASCII'},
-    {value: 'emboss', label: 'Emboss'},
-    {value: 'pointillism', label: 'Pointillism'},
-    {value: 'posterize', label: 'Posterize'},
-    {value: 'watercolor', label: 'Watercolor'},
-    {value: 'random', label: 'Random'},
-];
+export const styles = (t: T) =>
+    options(t, [
+        ['none', 'style.none'],
+        ['oil', 'style.oil'],
+        ['mosaic', 'style.mosaic'],
+        ['neon', 'style.neon'],
+        ['pencil', 'style.pencil'],
+        ['ascii', 'style.ascii'],
+        ['emboss', 'style.emboss'],
+        ['pointillism', 'style.pointillism'],
+        ['posterize', 'style.posterize'],
+        ['watercolor', 'style.watercolor'],
+        ['random', 'style.random'],
+    ]);
 
 // styleSize names a style's size setting after what it changes, with its
-// three values.
-export function styleSize(style: string): {label: string; options: {value: string; label: string}[]} {
-    const sizes = (small: string, medium: string, large: string) => [
-        {value: 'small', label: small},
-        {value: 'medium', label: medium},
-        {value: 'large', label: large},
-    ];
-    switch (style) {
-        case 'oil':
-        case 'watercolor':
-            return {label: 'Brush', options: sizes('Small', 'Medium', 'Large')};
-        case 'pointillism':
-            return {label: 'Dots', options: sizes('Small', 'Medium', 'Large')};
-        case 'posterize':
-            return {label: 'Shapes', options: sizes('Small', 'Medium', 'Large')};
-        case 'mosaic':
-            return {label: 'Tiles', options: sizes('Small', 'Medium', 'Large')};
-        case 'ascii':
-            return {label: 'Letters', options: sizes('Small', 'Medium', 'Large')};
-        case 'emboss':
-            return {label: 'Depth', options: sizes('Shallow', 'Medium', 'Deep')};
-        case 'random':
-            return {label: 'Size', options: sizes('Small', 'Medium', 'Large')};
-        default:
-            return {label: 'Lines', options: sizes('Thin', 'Medium', 'Thick')};
-    }
+// three values. Each has its own keys: in Serbian the values agree with
+// the name (četka mala, tačke male, oblici mali).
+export function styleSize(t: T, style: string): {label: string; options: Option[]} {
+    const what = styleSizeNames[style] ?? 'lines';
+    return {
+        label: t(`styleSize.${what}`),
+        options: (['small', 'medium', 'large'] as const).map((value) => ({
+            value,
+            label: t(`styleSize.${what}.${value}`),
+        })),
+    };
 }
 
+const styleSizeNames: Record<string, StyleSizeName> = {
+    oil: 'brush',
+    watercolor: 'brush',
+    pointillism: 'dots',
+    posterize: 'shapes',
+    mosaic: 'tiles',
+    ascii: 'letters',
+    emboss: 'depth',
+    random: 'size',
+};
+
+type StyleSizeName = 'brush' | 'dots' | 'shapes' | 'tiles' | 'letters' | 'depth' | 'size' | 'lines';
+
 // How much of a style is shown over the original picture.
-export const styleMixes: {value: number; label: string}[] = [
+export const styleMixes: Option<number>[] = [
     {value: 100, label: '100 %'},
     {value: 75, label: '75 %'},
     {value: 50, label: '50 %'},

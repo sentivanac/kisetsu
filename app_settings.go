@@ -2,7 +2,6 @@ package main
 
 import (
 	"errors"
-	"fmt"
 
 	"github.com/sentivanac/kisetsu/internal/apperr"
 	"github.com/sentivanac/kisetsu/internal/providers"
@@ -51,9 +50,9 @@ func (a *App) SetTagHidden(tag string, hidden bool) (tags []string, err error) {
 
 	tags, err = a.settings.SetTagHidden(a.ctx, tag, hidden)
 	if errors.Is(err, settings.ErrInvalidTag) {
-		return nil, apperr.New(apperr.InvalidInput,
-			fmt.Sprintf("This tag cannot be hidden. At most %d tags of up to %d characters can be hidden.",
-				providers.MaxHiddenTags, providers.MaxTagLength), err)
+		return nil, apperr.Newf(apperr.InvalidInput, err,
+			"This tag cannot be hidden. At most %d tags of up to %d characters can be hidden.",
+			providers.MaxHiddenTags, providers.MaxTagLength)
 	}
 	if err != nil {
 		return nil, apperr.New(apperr.Unavailable, "Hidden tags could not be saved.", err)

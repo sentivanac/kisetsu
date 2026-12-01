@@ -307,6 +307,26 @@ export namespace main {
 		    return a;
 		}
 	}
+	export class LanguageState {
+	    choice: string;
+	    system: string;
+	    active: string;
+	    supported: string[];
+	    messages: Record<string, string>;
+	
+	    static createFrom(source: any = {}) {
+	        return new LanguageState(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.choice = source["choice"];
+	        this.system = source["system"];
+	        this.active = source["active"];
+	        this.supported = source["supported"];
+	        this.messages = source["messages"];
+	    }
+	}
 	export class LibraryItem {
 	    id: number;
 	    image: images.Image;

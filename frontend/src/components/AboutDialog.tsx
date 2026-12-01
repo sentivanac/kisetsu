@@ -3,6 +3,8 @@ import {GetAbout, GetThirdPartyLicenses, SetUpdateCheck} from '../../wailsjs/go/
 import {BrowserOpenURL} from '../../wailsjs/runtime/runtime';
 import {main} from '../../wailsjs/go/models';
 import {useUpdate} from '../lib/useUpdate';
+import {languageNames} from '../lib/i18n';
+import {useI18n} from './LanguageProvider';
 import icon from '../assets/icon.png';
 
 interface Props {
@@ -19,6 +21,13 @@ export function AboutDialog({onClose}: Props) {
     const [licensesError, setLicensesError] = useState(false);
     const update = useUpdate();
     const [updateError, setUpdateError] = useState(false);
+    const {t, rich, state: language, setLanguage} = useI18n();
+    const [languageError, setLanguageError] = useState(false);
+
+    function chooseLanguage(choice: string) {
+        setLanguageError(false);
+        setLanguage(choice).catch(() => setLanguageError(true));
+    }
 
     // The result arrives through useUpdate.
     function setUpdateCheck(on: boolean) {
@@ -57,29 +66,29 @@ export function AboutDialog({onClose}: Props) {
                         <h2 id="about-title">
                             Kisetsu <span lang="ja">季節</span>
                         </h2>
-                        {about && <p className="muted">Version {about.version}</p>}
-                        <p>Discover wallpapers, keep them in a library, and change them automatically.</p>
+                        {about && <p className="muted">{t('about.version', {version: about.version})}</p>}
+                        <p>{t('about.tagline')}</p>
                         {about && (
                             <>
                                 <p>
                                     © 2026 {link(about.authorUrl, about.author)}
                                     <br />
-                                    {link(about.licenseUrl, `${about.license} license`)}
+                                    {link(about.licenseUrl, t('about.license', {license: about.license}))}
                                 </p>
                                 <p>
-                                    {link(about.projectUrl, 'Website')} · {link(about.issuesUrl, 'Report a problem')}
+                                    {link(about.projectUrl, t('about.website'))} ·{' '}
+                                    {link(about.issuesUrl, t('about.reportProblem'))}
                                 </p>
                             </>
                         )}
                         {update && (
                             <div className="about-update">
                                 {update.available && (
-                                    <p>{link(update.url, `Version ${update.available} is available`)}</p>
+                                    <p>{link(update.url, t('about.updateAvailable', {version: update.available}))}</p>
                                 )}
                                 {update.available && update.viaSystem && (
                                     <p className="muted small">
-                                        It comes with your system's updates: Update Manager, Software Updater or{' '}
-                                        <code>sudo apt upgrade</code>.
+                                        {rich('about.viaSystem', {command: <code>sudo apt upgrade</code>})}
                                     </p>
                                 )}
                                 <label>
@@ -88,38 +97,52 @@ export function AboutDialog({onClose}: Props) {
                                         checked={update.enabled}
                                         onChange={(e) => setUpdateCheck(e.target.checked)}
                                     />
-                                    Check for new versions
+                                    {t('about.checkUpdates')}
                                 </label>
                                 <p className="muted small">
-                                    Asks GitHub once a day. Nothing is downloaded or installed.
+                                    {t('about.checkUpdatesHelp')}
                                 </p>
-                                {updateError && <p className="error small">The setting could not be saved.</p>}
+                                {updateError && <p className="error small">{t('common.settingNotSaved')}</p>}
                             </div>
                         )}
+                        <div className="about-language">
+                            <label>
+                                {t('about.language')}
+                                <select value={language.choice} onChange={(e) => chooseLanguage(e.target.value)}>
+                                    <option value="">
+                                        {t('about.languageSystem', {
+                                            language: languageNames[language.system || 'en'],
+                                        })}
+                                    </option>
+                                    {language.supported.map((l) => (
+                                        <option key={l} value={l} lang={l}>
+                                            {languageNames[l] ?? l}
+                                        </option>
+                                    ))}
+                                </select>
+                            </label>
+                            {languageError && <p className="error small">{t('common.settingNotSaved')}</p>}
+                        </div>
                     </section>
 
                     <section className="about-credits" aria-labelledby="about-credits">
-                        <h3 id="about-credits">Credits</h3>
+                        <h3 id="about-credits">{t('about.credits')}</h3>
                         <ul>
-                            <li>
-                                Images from Wallhaven, Wikimedia Commons and Openverse belong to their authors;
-                                each image shows its author and license. Kisetsu uses Openverse but is not
-                                endorsed by it.
-                            </li>
-                            <li>Text on the wallpaper uses the Go fonts (BSD license).</li>
-                            <li>Kisetsu is built with Wails, React and other open-source software.</li>
+                            <li>{t('about.creditsImages')}</li>
+                            <li>{t('about.creditsFonts')}</li>
+                            <li>{t('about.creditsBuiltWith')}</li>
                         </ul>
                         {about?.hasThirdPartyLicenses && licenses === null && (
                             <button type="button" className="btn secondary" onClick={showLicenses}>
-                                Third-party licenses
+                                {t('about.thirdPartyLicenses')}
                             </button>
                         )}
-                        {licensesError && <p className="error small">The list of licenses could not be read.</p>}
+                        {licensesError && <p className="error small">{t('about.licensesNotRead')}</p>}
                     </section>
                 </div>
 
                 {licenses !== null && (
-                    <pre className="about-licenses" tabIndex={0} aria-label="Third-party licenses">
+                    <pre className="about-licenses" tabIndex={0} aria-label={t('about.thirdPartyLicenses')}>
                         {licenses}
                     </pre>
                 )}
@@ -128,7 +151,7 @@ export function AboutDialog({onClose}: Props) {
             <form method="dialog" className="about-footer">
                 <span className="muted small">{about && `${about.platform} · ${about.goVersion}`}</span>
                 <button type="submit" className="btn" autoFocus>
-                    Close
+                    {t('common.close')}
                 </button>
             </form>
         </dialog>

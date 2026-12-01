@@ -46,7 +46,7 @@ func TestSavedSearchErrors(t *testing.T) {
 		"missing":    {app.DeleteSavedSearch(999), "no longer exists"},
 	}
 	for name, tt := range tests {
-		pub := apperr.ToPublic(tt.err)
+		pub := apperr.ToPublic(tt.err, "en")
 		if pub.Code != apperr.InvalidInput || !strings.Contains(pub.Message, tt.msg) {
 			t.Errorf("%s: %q %q, want message containing %q", name, pub.Code, pub.Message, tt.msg)
 		}

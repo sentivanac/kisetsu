@@ -66,7 +66,7 @@ func TestListLibraryPages(t *testing.T) {
 	}
 
 	for _, bad := range [][3]int{{0, -1, 10}, {0, 0, 0}, {0, 0, maxLibraryPage + 1}, {-1, 0, 10}} {
-		if _, err := app.ListLibrary(int64(bad[0]), bad[1], bad[2]); apperr.ToPublic(err).Code != apperr.InvalidInput {
+		if _, err := app.ListLibrary(int64(bad[0]), bad[1], bad[2]); apperr.ToPublic(err, "en").Code != apperr.InvalidInput {
 			t.Errorf("ListLibrary%v err = %v", bad, err)
 		}
 	}
@@ -95,7 +95,7 @@ func TestDeleteFromLibraryRemovesRecordAndFiles(t *testing.T) {
 			t.Errorf("%s still exists (err %v)", rel, err)
 		}
 	}
-	if err := app.DeleteFromLibrary(ids[0]); apperr.ToPublic(err).Code != apperr.InvalidInput {
+	if err := app.DeleteFromLibrary(ids[0]); apperr.ToPublic(err, "en").Code != apperr.InvalidInput {
 		t.Errorf("second delete: err = %v", err)
 	}
 

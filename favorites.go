@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/sentivanac/kisetsu/internal/fetched"
+	"github.com/sentivanac/kisetsu/internal/i18n"
 	"github.com/sentivanac/kisetsu/internal/library"
 	"github.com/sentivanac/kisetsu/internal/settings"
 )
@@ -16,7 +17,7 @@ import (
 // of a second one.
 const (
 	favoritesKey  = "favorites_collection"
-	favoritesName = "Favorites"
+	favoritesName = "Favorites" // translated when it is made
 )
 
 // favorites adds images to the Favorites collection; shared by the window
@@ -25,6 +26,8 @@ type favorites struct {
 	settings *settings.Store
 	library  *library.Store
 	fetched  *fetched.Service
+	// lang names a new Favorites collection; nil means English.
+	lang func() string
 }
 
 // collection returns the Favorites collection, and false when there is
@@ -45,18 +48,36 @@ func (f favorites) collection(ctx context.Context, create bool) (int64, bool, er
 		return 0, false, err
 	}
 	for _, c := range all {
-		if strings.EqualFold(c.Name, favoritesName) || strings.EqualFold(c.Name, "Favourites") {
+		if isFavoritesName(c.Name) {
 			return c.ID, true, f.remember(ctx, c.ID)
 		}
 	}
 	if !create {
 		return 0, false, nil
 	}
-	c, err := f.library.CreateCollection(ctx, favoritesName)
+	name := favoritesName
+	if f.lang != nil {
+		name = i18n.T(f.lang(), favoritesName)
+	}
+	c, err := f.library.CreateCollection(ctx, name)
 	if err != nil {
 		return 0, false, err
 	}
 	return c.ID, true, f.remember(ctx, c.ID)
+}
+
+// isFavoritesName reports whether a collection is named Favorites, in
+// any language Kisetsu speaks.
+func isFavoritesName(name string) bool {
+	if strings.EqualFold(name, "Favourites") {
+		return true
+	}
+	for _, lang := range i18n.Supported {
+		if strings.EqualFold(name, i18n.T(lang, favoritesName)) {
+			return true
+		}
+	}
+	return false
 }
 
 func (f favorites) remember(ctx context.Context, id int64) error {

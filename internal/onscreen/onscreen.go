@@ -24,6 +24,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/sentivanac/kisetsu/internal/i18n"
 	"github.com/sentivanac/kisetsu/internal/images"
 	"github.com/sentivanac/kisetsu/internal/imaging"
 	"github.com/sentivanac/kisetsu/internal/library"
@@ -69,8 +70,11 @@ type Service struct {
 	Dir string
 	// ProviderName returns a source's display name ("Wikimedia Commons").
 	ProviderName func(id string) string
-	Log          *slog.Logger
-	Now          func() time.Time // nil means time.Now
+	// Language returns the language of the date and of messages drawn
+	// instead of the text file; nil means English.
+	Language func() string
+	Log      *slog.Logger
+	Now      func() time.Time // nil means time.Now
 	// KeepBase keeps the base of the current image while the clock or the
 	// text file is on, so a redraw only draws the text (ADR 0047). The
 	// agent sets it; the window, which does not redraw, does not.
@@ -177,17 +181,21 @@ type liveText struct {
 
 func (s *Service) live(cfg Settings) liveText {
 	var t liveText
+	lang := i18n.English
+	if s.Language != nil {
+		lang = s.Language()
+	}
 	if cfg.Clock {
-		t.clock = clockLines(s.now(), cfg)
+		t.clock = clockLines(s.now(), cfg, lang)
 	}
 	if cfg.TextFile {
 		lines, err := readTextFile(cfg.TextFilePath)
 		var p *textFileProblem
 		switch {
 		case errors.As(err, &p):
-			lines = []string{p.msg}
+			lines = []string{i18n.T(lang, p.format, p.args...)}
 		case err != nil:
-			lines, t.fileErr = []string{"The text file could not be read"}, err
+			lines, t.fileErr = []string{i18n.T(lang, "The text file could not be read")}, err
 		}
 		t.file = lines
 	}
@@ -202,20 +210,33 @@ func (s *Service) now() time.Time {
 	return time.Now()
 }
 
-// clockLines returns the time and, if wanted, the date, such as "14:07"
-// and "Thursday, 5 November". The names are English, like the rest of
-// Kisetsu.
-func clockLines(t time.Time, cfg Settings) []string {
+// clockLines returns the time and, if wanted, the date in lang, such as
+// "14:07" and "Thursday, 5 November" ("četvrtak, 5. novembar").
+func clockLines(t time.Time, cfg Settings, lang string) []string {
 	layout := "15:04"
 	if cfg.Clock12h {
 		layout = "3:04 PM"
 	}
 	lines := []string{t.Format(layout)}
 	if cfg.ClockDate {
-		lines = append(lines, t.Format("Monday, 2 January"))
+		lines = append(lines, i18n.T(lang, "%s, %d %s",
+			i18n.T(lang, weekdays[t.Weekday()]), t.Day(), i18n.T(lang, months[t.Month()-1])))
 	}
 	return lines
 }
+
+// The names in the date, translated by i18n.T.
+var (
+	weekdays = [...]string{
+		i18n.Mark("Sunday"), i18n.Mark("Monday"), i18n.Mark("Tuesday"), i18n.Mark("Wednesday"),
+		i18n.Mark("Thursday"), i18n.Mark("Friday"), i18n.Mark("Saturday"),
+	}
+	months = [...]string{
+		i18n.Mark("January"), i18n.Mark("February"), i18n.Mark("March"), i18n.Mark("April"),
+		i18n.Mark("May"), i18n.Mark("June"), i18n.Mark("July"), i18n.Mark("August"),
+		i18n.Mark("September"), i18n.Mark("October"), i18n.Mark("November"), i18n.Mark("December"),
+	}
+)
 
 // compose draws the text on the image and returns the composed file. The
 // caller holds s.mu.

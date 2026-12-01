@@ -22,6 +22,7 @@ import (
 
 	"golang.org/x/time/rate"
 
+	"github.com/sentivanac/kisetsu/internal/i18n"
 	"github.com/sentivanac/kisetsu/internal/images"
 	"github.com/sentivanac/kisetsu/internal/providers"
 )
@@ -81,8 +82,8 @@ func (p *Provider) Name() string { return "Wikimedia Commons" }
 // ContentWarning implements providers.ContentWarner: Commons has no
 // safe-for-work rating, so the filter in sfw.go is best effort.
 func (p *Provider) ContentWarning() string {
-	return "Wikimedia Commons has no safe-for-work rating. Kisetsu filters its results, " +
-		"but some unsuitable images may still appear."
+	return i18n.Mark("Wikimedia Commons has no safe-for-work rating. Kisetsu filters its results, " +
+		"but some unsuitable images may still appear.")
 }
 
 // Search returns one page of results for q from Commons' curated
@@ -324,13 +325,13 @@ func license(ii imageInfo) images.License {
 	if name == "" {
 		return images.License{
 			Status: images.LicenseUnknown,
-			Notice: "Commons gives no license for this file. Check its page before reusing it.",
+			Notice: i18n.Mark("Commons gives no license for this file. Check its page before reusing it."),
 		}
 	}
 	licenseURL, _ := absoluteLink(ii.meta("LicenseUrl"))
 	l := images.License{Status: images.LicenseKnown, Name: name, URL: licenseURL}
 	if ii.meta("AttributionRequired") == "true" {
-		l.Notice = "Attribution required: credit the author and link the license when you share this image."
+		l.Notice = i18n.Mark("Attribution required: credit the author and link the license when you share this image.")
 	}
 	return l
 }

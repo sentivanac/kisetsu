@@ -45,6 +45,8 @@ export function GetFetchedStats():Promise<main.FetchedStats>;
 
 export function GetHiddenTags():Promise<Array<string>>;
 
+export function GetLanguage():Promise<main.LanguageState>;
+
 export function GetLibraryItem(arg1:number):Promise<main.LibraryItem>;
 
 export function GetLibraryStats():Promise<main.LibraryStats>;
@@ -118,6 +120,8 @@ export function SaveSearchFilters(arg1:settings.SearchFilters):Promise<void>;
 export function SaveWallpaperText(arg1:main.WallpaperText):Promise<main.RotationState>;
 
 export function SearchSources(arg1:Array<search.SourcePage>,arg2:providers.Query):Promise<main.SearchResult>;
+
+export function SetLanguage(arg1:string):Promise<main.LanguageState>;
 
 export function SetShowInTray(arg1:boolean):Promise<main.RotationState>;
 

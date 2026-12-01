@@ -317,9 +317,12 @@ func TestClockLines(t *testing.T) {
 	} {
 		s := DefaultSettings
 		tc.change(&s)
-		if got := clockLines(at, s); !slices.Equal(got, tc.want) {
+		if got := clockLines(at, s, "en"); !slices.Equal(got, tc.want) {
 			t.Errorf("%+v: %q, want %q", s, got, tc.want)
 		}
+	}
+	if got := clockLines(at, DefaultSettings, "sr"); !slices.Equal(got, []string{"14:07", "četvrtak, 5. novembar"}) {
+		t.Errorf("in Serbian: %q", got)
 	}
 }
 

@@ -1,4 +1,5 @@
 import {describe, expect, it} from 'vitest';
+import {translator} from './locales';
 import {
     anyResolution,
     categoryChecked,
@@ -8,6 +9,8 @@ import {
     resolutionOptions,
     toggleCategory,
 } from './filters';
+
+const t = translator('en');
 
 describe('resolution keys', () => {
     it('round-trips', () => {
@@ -22,8 +25,8 @@ describe('resolution keys', () => {
 
 describe('resolutionLabel', () => {
     it('labels the empty resolution as Any', () => {
-        expect(resolutionLabel(anyResolution)).toBe('Any');
-        expect(resolutionLabel({width: 1920, height: 1080})).toBe('1920 × 1080');
+        expect(resolutionLabel(t, anyResolution)).toBe('Any');
+        expect(resolutionLabel(t, {width: 1920, height: 1080})).toBe('1920 × 1080');
     });
 });
 

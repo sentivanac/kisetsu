@@ -6,6 +6,8 @@
 // as the Error's message. Wails also rejects with plain text for its own
 // failures (for example when arguments cannot be parsed).
 
+import type {T} from './locales';
+
 export type ErrorCode =
     | 'internal'
     | 'unavailable'
@@ -20,7 +22,9 @@ export interface BackendError {
     retryAfterSeconds?: number;
 }
 
-const fallbackMessage = 'Something went wrong. Details were written to the log file.';
+// A technical error gets no message of its own: describeError shows the
+// generic text in the window's language.
+const fallbackMessage = '';
 
 function isBackendError(value: unknown): value is BackendError {
     return (
@@ -57,12 +61,13 @@ export function toBackendError(err: unknown): BackendError {
 }
 
 // describeError returns the text to show for an error.
-export function describeError(err: BackendError): string {
+export function describeError(t: T, err: BackendError): string {
+    const message = err.message || t('errors.generic');
     const seconds = err.retryAfterSeconds ?? 0;
     if (seconds > 0) {
-        return `${err.message} Try again in ${seconds} s.`;
+        return t('errors.retryAfter', {message, seconds});
     }
-    return err.message;
+    return message;
 }
 
 // isCanceled reports whether an error only means that the operation was

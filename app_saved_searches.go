@@ -2,7 +2,6 @@ package main
 
 import (
 	"errors"
-	"fmt"
 
 	"github.com/sentivanac/kisetsu/internal/apperr"
 	"github.com/sentivanac/kisetsu/internal/searches"
@@ -67,8 +66,7 @@ func savedSearchError(err error, fallback string) error {
 	case errors.Is(err, searches.ErrNameTaken):
 		return apperr.New(apperr.InvalidInput, "A saved search with this name already exists.", err)
 	case errors.Is(err, searches.ErrInvalidName):
-		return apperr.New(apperr.InvalidInput,
-			fmt.Sprintf("Names must be 1 to %d characters long.", searches.MaxName), err)
+		return apperr.Newf(apperr.InvalidInput, err, "Names must be 1 to %d characters long.", searches.MaxName)
 	case errors.Is(err, searches.ErrInvalidQuery):
 		return apperr.New(apperr.InvalidInput,
 			"This search cannot be saved. Choose at least one source and check the search text.", err)

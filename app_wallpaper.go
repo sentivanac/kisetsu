@@ -7,6 +7,7 @@ import (
 	"github.com/wailsapp/wails/v2/pkg/runtime"
 
 	"github.com/sentivanac/kisetsu/internal/apperr"
+	"github.com/sentivanac/kisetsu/internal/i18n"
 	"github.com/sentivanac/kisetsu/internal/library"
 	"github.com/sentivanac/kisetsu/internal/onscreen"
 	"github.com/sentivanac/kisetsu/internal/overlay"
@@ -70,9 +71,9 @@ func (a *App) SetWallpaper(imageID int64) (result WallpaperResult, err error) {
 	result = WallpaperResult{Method: string(method)}
 	switch method {
 	case wallpaper.Variety:
-		result.Message = "Set through Variety. Variety may replace it at its next scheduled change."
+		result.Message = i18n.T(a.lang(), "Set through Variety. Variety may replace it at its next scheduled change.")
 	default:
-		result.Message = "Set as your wallpaper."
+		result.Message = i18n.T(a.lang(), "Set as your wallpaper.")
 	}
 	return result, nil
 }

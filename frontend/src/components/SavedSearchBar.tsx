@@ -1,6 +1,7 @@
 import {useState} from 'react';
 import {main} from '../../wailsjs/go/models';
 import {NameForm} from './NameForm';
+import {useI18n} from './LanguageProvider';
 
 interface Props {
     saved: main.SavedSearch[];
@@ -19,20 +20,21 @@ type Mode = 'idle' | 'saving' | 'renaming' | 'confirmDelete';
 
 // SavedSearchBar runs, saves and manages saved searches.
 export function SavedSearchBar({saved, activeID, suggestedName, canSave, onRun, onSave, onRename, onDelete}: Props) {
+    const {t} = useI18n();
     const [mode, setMode] = useState<Mode>('idle');
     const active = saved.find((s) => s.id === activeID);
 
     return (
         <div className="saved-searches">
-            <div className="collection-list" role="group" aria-label="Saved searches">
-                {saved.length > 0 && <span className="muted small">Saved:</span>}
+            <div className="collection-list" role="group" aria-label={t('saved.title')}>
+                {saved.length > 0 && <span className="muted small">{t('saved.label')}</span>}
                 {saved.map((s) => (
                     <button
                         key={s.id}
                         type="button"
                         className="chip"
                         aria-pressed={s.id === activeID}
-                        title={s.query.text || 'Popular images'}
+                        title={s.query.text || t('saved.popular')}
                         onClick={() => {
                             setMode('idle');
                             onRun(s);
@@ -43,18 +45,18 @@ export function SavedSearchBar({saved, activeID, suggestedName, canSave, onRun, 
                 ))}
                 {mode !== 'saving' && (
                     <button type="button" className="chip chip-add" onClick={() => setMode('saving')} disabled={!canSave}>
-                        + Save this search
+                        {t('saved.save')}
                     </button>
                 )}
             </div>
 
             {mode === 'saving' && (
                 <NameForm
-                    label="Name for this search"
-                    submitLabel="Save"
+                    label={t('saved.name')}
+                    submitLabel={t('common.save')}
                     initial={suggestedName}
                     existing={saved}
-                    what="saved search"
+                    kind="search"
                     onSubmit={(name) => onSave(name).then(() => setMode('idle'))}
                     onCancel={() => setMode('idle')}
                 />
@@ -63,28 +65,28 @@ export function SavedSearchBar({saved, activeID, suggestedName, canSave, onRun, 
             {active && mode === 'idle' && (
                 <div className="collection-tools">
                     <button type="button" className="btn secondary" onClick={() => setMode('renaming')}>
-                        Rename
+                        {t('common.rename')}
                     </button>
                     <button type="button" className="btn secondary" onClick={() => setMode('confirmDelete')}>
-                        Delete saved search…
+                        {t('saved.deleteAsk')}
                     </button>
                 </div>
             )}
             {active && mode === 'renaming' && (
                 <NameForm
-                    label={`New name for ${active.name}`}
-                    submitLabel="Rename"
+                    label={t('common.newNameFor', {name: active.name})}
+                    submitLabel={t('common.rename')}
                     initial={active.name}
                     existing={saved}
                     ownID={active.id}
-                    what="saved search"
+                    kind="search"
                     onSubmit={(name) => onRename(active.id, name).then(() => setMode('idle'))}
                     onCancel={() => setMode('idle')}
                 />
             )}
             {active && mode === 'confirmDelete' && (
-                <div className="confirm" role="group" aria-label="Confirm deletion">
-                    <p>Delete the saved search “{active.name}”? Your library is not affected.</p>
+                <div className="confirm" role="group" aria-label={t('common.confirmDelete')}>
+                    <p>{t('saved.deleteQuestion', {name: active.name})}</p>
                     <div className="download-row">
                         <button
                             type="button"
@@ -94,10 +96,10 @@ export function SavedSearchBar({saved, activeID, suggestedName, canSave, onRun, 
                                 onDelete(active.id);
                             }}
                         >
-                            Delete saved search
+                            {t('saved.delete')}
                         </button>
                         <button type="button" className="btn secondary" onClick={() => setMode('idle')} autoFocus>
-                            Keep
+                            {t('common.keep')}
                         </button>
                     </div>
                 </div>

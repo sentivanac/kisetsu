@@ -1,5 +1,8 @@
 import {describe, expect, it} from 'vitest';
+import {translator} from './locales';
 import {appendUnique, formatFileSize, formatType, imageKey, licenseLabel, orientationOf} from './images';
+
+const t = translator('en');
 
 const img = (provider: string, providerId: string) => ({provider, providerId});
 
@@ -55,12 +58,12 @@ describe('formatType', () => {
 
 describe('licenseLabel', () => {
     it('shows the license name when known', () => {
-        expect(licenseLabel({status: 'known', name: 'CC BY 4.0'})).toBe('CC BY 4.0');
+        expect(licenseLabel(t, {status: 'known', name: 'CC BY 4.0'})).toBe('CC BY 4.0');
     });
 
     it('says when the license is unknown', () => {
-        expect(licenseLabel({status: 'unknown', name: ''})).toBe('License unknown');
-        expect(licenseLabel({status: 'known', name: ''})).toBe('License unknown');
+        expect(licenseLabel(t, {status: 'unknown', name: ''})).toBe('License unknown');
+        expect(licenseLabel(t, {status: 'known', name: ''})).toBe('License unknown');
     });
 });
 

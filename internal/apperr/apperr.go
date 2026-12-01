@@ -6,7 +6,10 @@ package apperr
 
 import (
 	"errors"
+	"fmt"
 	"time"
+
+	"github.com/sentivanac/kisetsu/internal/i18n"
 )
 
 // Code identifies a kind of failure. Codes are part of the contract with
@@ -36,8 +39,11 @@ const internalMessage = "Something went wrong. Details were written to the log f
 
 // Error is an error with a user-facing message.
 type Error struct {
-	Code       Code
+	Code Code
+	// Message is in English, and a format when Args are set. It is
+	// translated when it is sent to the window (ADR 0059).
 	Message    string
+	Args       []any
 	RetryAfter time.Duration // only for RateLimited; 0 when unknown
 	Err        error
 }
@@ -47,11 +53,26 @@ func New(code Code, message string, err error) *Error {
 	return &Error{Code: code, Message: message, Err: err}
 }
 
+// Newf returns an Error whose message is format with args, as by
+// fmt.Sprintf. err may be nil.
+func Newf(code Code, err error, format string, args ...any) *Error {
+	return &Error{Code: code, Message: format, Args: args, Err: err}
+}
+
+// Text returns the message in lang.
+func (e *Error) Text(lang string) string {
+	return i18n.T(lang, e.Message, e.Args...)
+}
+
 func (e *Error) Error() string {
-	if e.Err == nil {
-		return string(e.Code) + ": " + e.Message
+	msg := e.Message
+	if len(e.Args) > 0 {
+		msg = fmt.Sprintf(msg, e.Args...)
 	}
-	return string(e.Code) + ": " + e.Message + ": " + e.Err.Error()
+	if e.Err == nil {
+		return string(e.Code) + ": " + msg
+	}
+	return string(e.Code) + ": " + msg + ": " + e.Err.Error()
 }
 
 func (e *Error) Unwrap() error {
@@ -66,18 +87,18 @@ type PublicError struct {
 	RetryAfterSeconds int    `json:"retryAfterSeconds,omitempty"`
 }
 
-// ToPublic converts any error into its frontend form. Errors that are not
-// an *Error anywhere in their chain become a generic internal error, so
-// unexpected details never reach the UI.
-func ToPublic(err error) PublicError {
+// ToPublic converts any error into its frontend form, with the message
+// in lang. Errors that are not an *Error anywhere in their chain become a
+// generic internal error, so unexpected details never reach the UI.
+func ToPublic(err error, lang string) PublicError {
 	if e, ok := errors.AsType[*Error](err); ok {
 		return PublicError{
 			Code:              e.Code,
-			Message:           e.Message,
+			Message:           e.Text(lang),
 			RetryAfterSeconds: int((e.RetryAfter + time.Second - 1) / time.Second), // round up
 		}
 	}
-	return PublicError{Code: Internal, Message: internalMessage}
+	return PublicError{Code: Internal, Message: i18n.T(lang, internalMessage)}
 }
 
 // InternalError wraps err as an unexpected failure.

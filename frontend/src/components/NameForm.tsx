@@ -1,6 +1,7 @@
 import {FormEvent, KeyboardEvent, useState} from 'react';
-import {toBackendError} from '../lib/backend';
+import {describeError, toBackendError} from '../lib/backend';
 import {cleanCollectionName, collectionNameError, maxCollectionName} from '../lib/collections';
+import {useI18n} from './LanguageProvider';
 
 interface Props {
     label: string; // accessible name of the field, e.g. "New collection name"
@@ -8,28 +9,29 @@ interface Props {
     initial?: string;
     existing: {id: number; name: string}[];
     ownID?: number; // when renaming, the item's own ID
-    what?: string; // the kind of item, for messages ("collection")
+    kind?: 'collection' | 'search'; // for messages; a collection unless set
     onSubmit: (name: string) => Promise<void>;
     onCancel: () => void;
 }
 
 // NameForm asks for a collection name and checks it before submitting.
 // Escape cancels. Errors from the backend are shown under the field.
-export function NameForm({label, submitLabel, initial = '', existing, ownID, what, onSubmit, onCancel}: Props) {
+export function NameForm({label, submitLabel, initial = '', existing, ownID, kind, onSubmit, onCancel}: Props) {
+    const {t} = useI18n();
     const [name, setName] = useState(initial);
     const [error, setError] = useState<string | null>(null);
     const [busy, setBusy] = useState(false);
 
     function submit(event: FormEvent) {
         event.preventDefault();
-        const problem = collectionNameError(name, existing, ownID, what);
+        const problem = collectionNameError(t, name, existing, ownID, kind);
         if (problem) {
             setError(problem);
             return;
         }
         setBusy(true);
         onSubmit(cleanCollectionName(name))
-            .catch((err: unknown) => setError(toBackendError(err).message))
+            .catch((err: unknown) => setError(describeError(t, toBackendError(err))))
             .finally(() => setBusy(false));
     }
 
@@ -60,7 +62,7 @@ export function NameForm({label, submitLabel, initial = '', existing, ownID, wha
                 {submitLabel}
             </button>
             <button type="button" className="btn secondary" onClick={onCancel}>
-                Cancel
+                {t('common.cancel')}
             </button>
             {error && (
                 <p className="error" role="alert">

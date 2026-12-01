@@ -91,7 +91,7 @@ func TestCollectionErrors(t *testing.T) {
 		"missing coll.":  {app.DeleteCollection(999), "no longer exists"},
 	}
 	for name, tt := range tests {
-		pub := apperr.ToPublic(tt.err)
+		pub := apperr.ToPublic(tt.err, "en")
 		if pub.Code != apperr.InvalidInput || !strings.Contains(pub.Message, tt.msg) {
 			t.Errorf("%s: %q %q, want invalid_input containing %q", name, pub.Code, pub.Message, tt.msg)
 		}

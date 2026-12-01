@@ -1,4 +1,5 @@
 import {describe, expect, it} from 'vitest';
+import {translator} from './locales';
 import {
     applyProgress,
     downloadChoices,
@@ -9,6 +10,8 @@ import {
     percent,
     screenCopySize,
 } from './downloads';
+
+const t = translator('en');
 
 const progress = (over: Partial<DownloadProgress>): DownloadProgress => ({
     key: 'wallhaven/abc',
@@ -59,29 +62,29 @@ describe('isActive', () => {
 
 describe('downloadLabel', () => {
     it('describes each state', () => {
-        expect(downloadLabel(undefined, false)).toBe('Download');
-        expect(downloadLabel(undefined, true)).toBe('In your library');
-        expect(downloadLabel(progress({state: 'queued'}), false)).toBe('Waiting…');
-        expect(downloadLabel(progress({received: 50, total: 200}), false)).toBe('Downloading 25%');
-        expect(downloadLabel(progress({received: 50}), false)).toBe('Downloading…');
-        expect(downloadLabel(progress({state: 'processing'}), false)).toBe('Checking image…');
-        expect(downloadLabel(progress({state: 'duplicate'}), false)).toBe('In your library');
-        expect(downloadLabel(progress({state: 'failed'}), false)).toBe('Try again');
-        expect(downloadLabel(progress({state: 'canceled'}), false)).toBe('Download');
+        expect(downloadLabel(t, undefined, false)).toBe('Download');
+        expect(downloadLabel(t, undefined, true)).toBe('In your library');
+        expect(downloadLabel(t, progress({state: 'queued'}), false)).toBe('Waiting…');
+        expect(downloadLabel(t, progress({received: 50, total: 200}), false)).toBe('Downloading 25%');
+        expect(downloadLabel(t, progress({received: 50}), false)).toBe('Downloading…');
+        expect(downloadLabel(t, progress({state: 'processing'}), false)).toBe('Checking image…');
+        expect(downloadLabel(t, progress({state: 'duplicate'}), false)).toBe('In your library');
+        expect(downloadLabel(t, progress({state: 'failed'}), false)).toBe('Try again');
+        expect(downloadLabel(t, progress({state: 'canceled'}), false)).toBe('Download');
     });
 });
 
 describe('downloadMessage', () => {
     it('explains outcomes', () => {
-        expect(downloadMessage(progress({state: 'done'}))).toBe('Saved to your library.');
-        expect(downloadMessage(progress({state: 'done', similarIds: [3]}))).toMatch(/looks like an image/);
-        expect(downloadMessage(progress({state: 'done', similarIds: [3, 4]}))).toMatch(/2 images/);
-        expect(downloadMessage(progress({state: 'duplicate', entryId: 3}))).toMatch(/identical file/);
-        expect(downloadMessage(progress({state: 'failed', error: {code: 'invalid_input', message: 'Too big.'}}))).toBe(
+        expect(downloadMessage(t, progress({state: 'done'}))).toBe('Saved to your library.');
+        expect(downloadMessage(t, progress({state: 'done', similarIds: [3]}))).toMatch(/looks like an image/);
+        expect(downloadMessage(t, progress({state: 'done', similarIds: [3, 4]}))).toMatch(/2 images/);
+        expect(downloadMessage(t, progress({state: 'duplicate', entryId: 3}))).toMatch(/identical file/);
+        expect(downloadMessage(t, progress({state: 'failed', error: {code: 'invalid_input', message: 'Too big.'}}))).toBe(
             'Too big.',
         );
-        expect(downloadMessage(progress({state: 'downloading'}))).toBeNull();
-        expect(downloadMessage(undefined)).toBeNull();
+        expect(downloadMessage(t, progress({state: 'downloading'}))).toBeNull();
+        expect(downloadMessage(t, undefined)).toBeNull();
     });
 });
 
@@ -102,20 +105,20 @@ describe('downloadChoices', () => {
     const big = {width: 7360, height: 4912};
     const copy = {width: 1920, height: 1282};
     it('puts the preferred size first', () => {
-        expect(downloadChoices(big, copy, 'original').map((c) => c.label)).toEqual([
+        expect(downloadChoices(t, big, copy, 'original').map((c) => c.label)).toEqual([
             'Original · 7360 × 4912',
             'Screen copy · 1920 × 1282',
         ]);
-        expect(downloadChoices(big, copy, 'original').map((c) => c.menuLabel)).toEqual([
+        expect(downloadChoices(t, big, copy, 'original').map((c) => c.menuLabel)).toEqual([
             'As original · 7360 × 4912',
             'As screen copy · 1920 × 1282',
         ]);
-        expect(downloadChoices(big, copy, 'screen').map((c) => c.size)).toEqual(['screen', 'original']);
+        expect(downloadChoices(t, big, copy, 'screen').map((c) => c.size)).toEqual(['screen', 'original']);
     });
     it('offers only the original of an image that fits the screen', () => {
-        expect(downloadChoices(copy, null, 'screen').map((c) => c.size)).toEqual(['original']);
+        expect(downloadChoices(t, copy, null, 'screen').map((c) => c.size)).toEqual(['original']);
     });
     it('names no size when the original’s is unknown', () => {
-        expect(downloadChoices(null, copy, 'original')[0].label).toBe('Original');
+        expect(downloadChoices(t, null, copy, 'original')[0].label).toBe('Original');
     });
 });

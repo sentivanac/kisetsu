@@ -217,8 +217,15 @@ func (c *core) screen(setter onscreen.Setter) *onscreen.Service {
 		Setter:       setter,
 		Dir:          filepath.Join(c.paths.Cache, "overlay"),
 		ProviderName: providerName,
+		Language:     c.language,
 		Log:          c.log,
 	}
+}
+
+// language returns the language to speak now: the date on the wallpaper,
+// the tray menu.
+func (c *core) language() string {
+	return language(context.Background(), settings.NewStore(c.db))
 }
 
 // imageSources returns the image sources, in the order they appear in the UI.

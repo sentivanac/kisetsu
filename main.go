@@ -191,7 +191,7 @@ func run(showAbout, closing bool) error {
 			OnSecondInstanceLaunch: app.onSecondInstance,
 		},
 		// Log the full error, send only the user-safe part to the frontend.
-		ErrorFormatter: formatError(log),
+		ErrorFormatter: formatError(log, app.lang),
 		Bind: []any{
 			app,
 		},

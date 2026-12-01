@@ -61,7 +61,7 @@ func TestFetchedImagesWorkflow(t *testing.T) {
 	if lib, _ := app.ListLibrary(0, 0, 10); len(lib.Items) != 1 {
 		t.Errorf("kept image not in the library")
 	}
-	if _, err := app.KeepFetched(item.ID); apperr.ToPublic(err).Code != apperr.InvalidInput {
+	if _, err := app.KeepFetched(item.ID); apperr.ToPublic(err, "en").Code != apperr.InvalidInput {
 		t.Errorf("keeping twice: %v", err)
 	}
 }
@@ -75,7 +75,7 @@ func TestSaveDisplaySize(t *testing.T) {
 	if d, _ := app.settings.Display(app.ctx); d != (settings.DisplaySize{Width: 1920, Height: 1080}) {
 		t.Errorf("stored %+v", d)
 	}
-	if err := app.SaveDisplaySize(0, 0); apperr.ToPublic(err).Code != apperr.InvalidInput {
+	if err := app.SaveDisplaySize(0, 0); apperr.ToPublic(err, "en").Code != apperr.InvalidInput {
 		t.Errorf("invalid size: %v", err)
 	}
 }

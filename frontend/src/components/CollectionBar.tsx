@@ -2,6 +2,7 @@ import {useState} from 'react';
 import {main} from '../../wailsjs/go/models';
 import {collectionCount} from '../lib/collections';
 import {NameForm} from './NameForm';
+import {useI18n} from './LanguageProvider';
 
 // FetchedView is the "collection" value that shows fetched images.
 export const FetchedView = -1;
@@ -46,13 +47,14 @@ export function CollectionBar({
     onAddFolder,
     onRemoveFolder,
 }: Props) {
+    const {t} = useI18n();
     const [mode, setMode] = useState<Mode>('idle');
     const current = collections.find((c) => c.id === selected);
     const folder = isFolderView(selected) ? folders.find((f) => f.id === folderOf(selected)) : undefined;
 
     return (
         <div className="collections">
-            <div className="collection-list" role="group" aria-label="Collections">
+            <div className="collection-list" role="group" aria-label={t('collections.title')}>
                 <button
                     type="button"
                     className="chip"
@@ -62,7 +64,7 @@ export function CollectionBar({
                         onSelect(0);
                     }}
                 >
-                    All images <span className="chip-count">{totalImages}</span>
+                    {t('collections.all')} <span className="chip-count">{totalImages}</span>
                 </button>
                 {collections.map((c) => (
                     <button
@@ -70,7 +72,7 @@ export function CollectionBar({
                         type="button"
                         className="chip"
                         aria-pressed={selected === c.id}
-                        title={collectionCount(c.images)}
+                        title={collectionCount(t, c.images)}
                         onClick={() => {
                             setMode('idle');
                             onSelect(c.id);
@@ -83,13 +85,13 @@ export function CollectionBar({
                     type="button"
                     className="chip chip-fetched"
                     aria-pressed={selected === FetchedView}
-                    title="Images fetched automatically from saved searches"
+                    title={t('collections.fetchedHelp')}
                     onClick={() => {
                         setMode('idle');
                         onSelect(FetchedView);
                     }}
                 >
-                    Fetched <span className="chip-count">{fetchedImages}</span>
+                    {t('collections.fetched')} <span className="chip-count">{fetchedImages}</span>
                 </button>
                 {folders.map((f) => (
                     <button
@@ -97,7 +99,7 @@ export function CollectionBar({
                         type="button"
                         className="chip chip-folder"
                         aria-pressed={selected === folderView(f.id)}
-                        title={f.missing ? `${f.path} (not available now)` : f.path}
+                        title={f.missing ? t('folders.missing', {path: f.path}) : f.path}
                         onClick={() => {
                             setMode('idle');
                             onSelect(folderView(f.id));
@@ -108,18 +110,18 @@ export function CollectionBar({
                 ))}
                 {mode !== 'creating' && (
                     <button type="button" className="chip chip-add" onClick={() => setMode('creating')}>
-                        + New collection
+                        {t('collections.new')}
                     </button>
                 )}
                 <button type="button" className="chip chip-add" onClick={onAddFolder} disabled={addingFolder}>
-                    {addingFolder ? 'Reading folder…' : '+ Add folder'}
+                    {addingFolder ? t('folders.reading') : t('folders.add')}
                 </button>
             </div>
 
             {mode === 'creating' && (
                 <NameForm
-                    label="New collection name"
-                    submitLabel="Create"
+                    label={t('collections.newName')}
+                    submitLabel={t('common.create')}
                     existing={collections}
                     onSubmit={(name) => onCreate(name).then(() => setMode('idle'))}
                     onCancel={() => setMode('idle')}
@@ -129,16 +131,13 @@ export function CollectionBar({
             {folder && mode === 'idle' && (
                 <div className="collection-tools">
                     <button type="button" className="btn secondary" onClick={() => setMode('confirmRemoveFolder')}>
-                        Remove folder…
+                        {t('folders.removeAsk')}
                     </button>
                 </div>
             )}
             {folder && mode === 'confirmRemoveFolder' && (
-                <div className="confirm" role="group" aria-label="Confirm removing the folder">
-                    <p>
-                        Remove the folder “{folder.name}” from Kisetsu? Its files stay where they are; Kisetsu only
-                        forgets them, with their places in your collections.
-                    </p>
+                <div className="confirm" role="group" aria-label={t('folders.confirmRemove')}>
+                    <p>{t('folders.removeQuestion', {name: folder.name})}</p>
                     <div className="download-row">
                         <button
                             type="button"
@@ -148,10 +147,10 @@ export function CollectionBar({
                                 onRemoveFolder(folder.id);
                             }}
                         >
-                            Remove folder
+                            {t('folders.remove')}
                         </button>
                         <button type="button" className="btn secondary" onClick={() => setMode('idle')} autoFocus>
-                            Keep
+                            {t('common.keep')}
                         </button>
                     </div>
                 </div>
@@ -159,17 +158,17 @@ export function CollectionBar({
             {current && mode === 'idle' && (
                 <div className="collection-tools">
                     <button type="button" className="btn secondary" onClick={() => setMode('renaming')}>
-                        Rename
+                        {t('common.rename')}
                     </button>
                     <button type="button" className="btn secondary" onClick={() => setMode('confirmDelete')}>
-                        Delete collection…
+                        {t('collections.deleteAsk')}
                     </button>
                 </div>
             )}
             {current && mode === 'renaming' && (
                 <NameForm
-                    label={`New name for ${current.name}`}
-                    submitLabel="Rename"
+                    label={t('common.newNameFor', {name: current.name})}
+                    submitLabel={t('common.rename')}
                     initial={current.name}
                     existing={collections}
                     ownID={current.id}
@@ -178,11 +177,8 @@ export function CollectionBar({
                 />
             )}
             {current && mode === 'confirmDelete' && (
-                <div className="confirm" role="group" aria-label="Confirm deletion">
-                    <p>
-                        Delete the collection “{current.name}”? Its {collectionCount(current.images)} stay in your
-                        library.
-                    </p>
+                <div className="confirm" role="group" aria-label={t('common.confirmDelete')}>
+                    <p>{t('collections.deleteQuestion', {name: current.name, count: current.images})}</p>
                     <div className="download-row">
                         <button
                             type="button"
@@ -192,10 +188,10 @@ export function CollectionBar({
                                 onDelete(current.id);
                             }}
                         >
-                            Delete collection
+                            {t('collections.delete')}
                         </button>
                         <button type="button" className="btn secondary" onClick={() => setMode('idle')} autoFocus>
-                            Keep
+                            {t('common.keep')}
                         </button>
                     </div>
                 </div>

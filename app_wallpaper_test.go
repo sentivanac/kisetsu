@@ -69,18 +69,18 @@ func TestSetWallpaperErrors(t *testing.T) {
 	ids := downloadN(t, app, 1)
 	fake := app.wallpaper.(*fakeWallpaper)
 
-	if _, err := app.SetWallpaper(999); apperr.ToPublic(err).Code != apperr.InvalidInput {
+	if _, err := app.SetWallpaper(999); apperr.ToPublic(err, "en").Code != apperr.InvalidInput {
 		t.Errorf("missing entry: %v", err)
 	}
 
 	fake.err = wallpaper.ErrUnsupportedDesktop
-	if _, err := app.SetWallpaper(ids[0]); apperr.ToPublic(err).Code != Unsupported {
+	if _, err := app.SetWallpaper(ids[0]); apperr.ToPublic(err, "en").Code != Unsupported {
 		t.Errorf("unsupported desktop: %v", err)
 	}
 
 	fake.err = errors.New("gsettings: exit status 1")
 	_, err := app.SetWallpaper(ids[0])
-	if pub := apperr.ToPublic(err); pub.Code != apperr.Unavailable || strings.Contains(pub.Message, "gsettings") {
+	if pub := apperr.ToPublic(err, "en"); pub.Code != apperr.Unavailable || strings.Contains(pub.Message, "gsettings") {
 		t.Errorf("failure: %+v", pub)
 	}
 
@@ -88,7 +88,7 @@ func TestSetWallpaperErrors(t *testing.T) {
 	fake.err, fake.path = nil, ""
 	entry, _ := app.library.Get(app.ctx, ids[0])
 	os.Remove(filepath.Join(filepath.Dir(app.dbPath), entry.FilePath))
-	if _, err := app.SetWallpaper(ids[0]); !strings.Contains(apperr.ToPublic(err).Message, "missing") {
+	if _, err := app.SetWallpaper(ids[0]); !strings.Contains(apperr.ToPublic(err, "en").Message, "missing") {
 		t.Errorf("missing file: %v", err)
 	}
 	if fake.path != "" {
@@ -214,7 +214,7 @@ func TestSaveWallpaperTextLeavesVarietyAlone(t *testing.T) {
 func TestSaveWallpaperTextRejectsAnUnknownCorner(t *testing.T) {
 	app := newTestApp(t, &stubProvider{})
 	_, err := app.SaveWallpaperText(creditText(true, "middle"))
-	if apperr.ToPublic(err).Code != apperr.InvalidInput {
+	if apperr.ToPublic(err, "en").Code != apperr.InvalidInput {
 		t.Errorf("err = %v", err)
 	}
 }
@@ -261,7 +261,7 @@ func TestClockStaysOffWhenTheAgentCannotRun(t *testing.T) {
 	clock.Clock = true
 
 	_, err := app.SaveWallpaperText(clock)
-	if !strings.Contains(apperr.ToPublic(err).Message, "temporary build") {
+	if !strings.Contains(apperr.ToPublic(err, "en").Message, "temporary build") {
 		t.Errorf("err = %v", err)
 	}
 	if cfg, _ := onscreen.LoadSettings(app.ctx, app.settings); cfg.Clock {
@@ -273,7 +273,7 @@ func TestSaveWallpaperTextRejectsAnUnknownClockSize(t *testing.T) {
 	app := newTestApp(t, &stubProvider{})
 	bad := wallpaperText(onscreen.DefaultSettings)
 	bad.ClockSize = "huge"
-	if _, err := app.SaveWallpaperText(bad); apperr.ToPublic(err).Code != apperr.InvalidInput {
+	if _, err := app.SaveWallpaperText(bad); apperr.ToPublic(err, "en").Code != apperr.InvalidInput {
 		t.Errorf("err = %v", err)
 	}
 }

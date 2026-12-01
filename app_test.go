@@ -207,7 +207,7 @@ func TestBoundMethodRecoversPanic(t *testing.T) {
 
 	_, err := app.GetStatus()
 
-	if got := apperr.ToPublic(err).Code; got != apperr.Internal {
+	if got := apperr.ToPublic(err, "en").Code; got != apperr.Internal {
 		t.Errorf("code = %q, want %q (err: %v)", got, apperr.Internal, err)
 	}
 }
@@ -323,7 +323,7 @@ func TestSaveSearchFiltersRejectsInvalid(t *testing.T) {
 	app := newTestApp(t, &stubProvider{})
 
 	err := app.SaveSearchFilters(settings.SearchFilters{Orientation: "diagonal"})
-	if got := apperr.ToPublic(err).Code; got != apperr.InvalidInput {
+	if got := apperr.ToPublic(err, "en").Code; got != apperr.InvalidInput {
 		t.Errorf("code = %q, want %q", got, apperr.InvalidInput)
 	}
 }
@@ -336,7 +336,7 @@ func TestSearchFiltersReportUnavailableDatabase(t *testing.T) {
 	saveErr := app.SaveSearchFilters(settings.SearchFilters{})
 
 	for _, err := range []error{getErr, saveErr} {
-		if got := apperr.ToPublic(err).Code; got != apperr.Unavailable {
+		if got := apperr.ToPublic(err, "en").Code; got != apperr.Unavailable {
 			t.Errorf("code = %q, want %q (err: %v)", got, apperr.Unavailable, err)
 		}
 	}
@@ -385,7 +385,7 @@ func TestSearchSourcesRejectsInvalidRequests(t *testing.T) {
 	}
 	for name, sources := range tests {
 		_, err := app.SearchSources(sources, providers.Query{})
-		if got := apperr.ToPublic(err).Code; got != apperr.InvalidInput {
+		if got := apperr.ToPublic(err, "en").Code; got != apperr.InvalidInput {
 			t.Errorf("%s: code = %q, want %q (err: %v)", name, got, apperr.InvalidInput, err)
 		}
 	}
@@ -433,7 +433,7 @@ func TestCancelSearchStopsRunningSearch(t *testing.T) {
 	}
 
 	err := waitErr(t, result)
-	if got := apperr.ToPublic(err).Code; got != apperr.Canceled {
+	if got := apperr.ToPublic(err, "en").Code; got != apperr.Canceled {
 		t.Errorf("code = %q, want %q (err: %v)", got, apperr.Canceled, err)
 	}
 }
@@ -454,7 +454,7 @@ func TestNewSearchCancelsPrevious(t *testing.T) {
 		t.Errorf("second search returned %d images", len(second.Images))
 	}
 
-	if got := apperr.ToPublic(waitErr(t, first)).Code; got != apperr.Canceled {
+	if got := apperr.ToPublic(waitErr(t, first), "en").Code; got != apperr.Canceled {
 		t.Errorf("first search code = %q, want %q", got, apperr.Canceled)
 	}
 

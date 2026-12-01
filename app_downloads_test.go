@@ -74,7 +74,7 @@ func TestDownloadEmitsProgressUntilDone(t *testing.T) {
 	}
 
 	_, err = app.Download(downloadable(srv, "abc", "/a.jpg"))
-	if got := apperr.ToPublic(err).Code; got != AlreadyInLibrary {
+	if got := apperr.ToPublic(err, "en").Code; got != AlreadyInLibrary {
 		t.Errorf("second download: code = %q, want %q", got, AlreadyInLibrary)
 	}
 
@@ -91,7 +91,7 @@ func TestDownloadRejectsInvalidImage(t *testing.T) {
 	app := newTestApp(t, &stubProvider{})
 
 	_, err := app.Download(images.Image{Provider: "stub", ProviderID: "x"})
-	if got := apperr.ToPublic(err).Code; got != apperr.InvalidInput {
+	if got := apperr.ToPublic(err, "en").Code; got != apperr.InvalidInput {
 		t.Errorf("code = %q, want %q", got, apperr.InvalidInput)
 	}
 }
@@ -129,7 +129,7 @@ func TestDownloadErrorMessages(t *testing.T) {
 		{errors.New("disk on fire"), apperr.Internal, "log file"},
 	}
 	for _, tt := range tests {
-		pub := apperr.ToPublic(downloadError(tt.err))
+		pub := apperr.ToPublic(downloadError(tt.err), "en")
 		if pub.Code != tt.code || !strings.Contains(pub.Message, tt.msg) {
 			t.Errorf("%v: got %q %q, want %q containing %q", tt.err, pub.Code, pub.Message, tt.code, tt.msg)
 		}

@@ -35,6 +35,7 @@ import {
     styles,
     tones,
 } from '../lib/rotation';
+import {useI18n} from './LanguageProvider';
 
 const refreshInterval = 30_000;
 
@@ -46,6 +47,7 @@ interface Props {
 // WallpaperView sets up automatic wallpaper rotation. Every change is
 // applied at once; the background agent picks it up.
 export function WallpaperView({active}: Props) {
+    const {t, rich, lang} = useI18n();
     const [state, setState] = useState<main.RotationState | null>(null);
     const [collections, setCollections] = useState<main.CollectionInfo[]>([]);
     const [savedSearches, setSavedSearches] = useState<main.SavedSearch[]>([]);
@@ -79,7 +81,7 @@ export function WallpaperView({active}: Props) {
             .catch(() => {});
         const timer = window.setInterval(() => {
             refresh();
-            setTick((t) => t + 1);
+            setTick((n) => n + 1);
         }, refreshInterval);
         return () => window.clearInterval(timer);
     }, [active, refresh]);
@@ -120,8 +122,8 @@ export function WallpaperView({active}: Props) {
     if (!state) {
         return (
             <section className="wallpaper">
-                <h2>Wallpaper</h2>
-                {error ? <p className="error">{describeError(error)}</p> : <p className="muted">Loading…</p>}
+                <h2>{t('tabs.wallpaper')}</h2>
+                {error ? <p className="error">{describeError(t, error)}</p> : <p className="muted">{t('search.loading')}</p>}
             </section>
         );
     }
@@ -136,11 +138,11 @@ export function WallpaperView({active}: Props) {
 
     return (
         <section className="wallpaper" aria-busy={busy !== null}>
-            <h2>Wallpaper</h2>
+            <h2>{t('tabs.wallpaper')}</h2>
 
             {error && (
                 <p className="error" role="alert">
-                    {describeError(error)}
+                    {describeError(t, error)}
                 </p>
             )}
 
@@ -150,9 +152,9 @@ export function WallpaperView({active}: Props) {
                     className="btn secondary"
                     onClick={() => apply(PreviousWallpaper, 'previous')}
                     disabled={busy !== null || !state.lastChange}
-                    title="Go back to the wallpaper before this one"
+                    title={t('wallpaper.previousHelp')}
                 >
-                    {busy === 'previous' ? 'Changing…' : 'Previous'}
+                    {busy === 'previous' ? t('wallpaper.changing') : t('wallpaper.previous')}
                 </button>
                 <button
                     type="button"
@@ -161,7 +163,7 @@ export function WallpaperView({active}: Props) {
                     disabled={busy !== null || nothingToShow}
                     aria-describedby="wallpaper-now-note"
                 >
-                    {busy === 'next' ? 'Changing…' : 'Next wallpaper'}
+                    {busy === 'next' ? t('wallpaper.changing') : t('wallpaper.next')}
                 </button>
                 <button
                     type="button"
@@ -178,12 +180,12 @@ export function WallpaperView({active}: Props) {
                     aria-pressed={state.currentFavorite}
                     title={
                         state.currentFavorite
-                            ? 'This wallpaper is in Favorites; click to take it out'
-                            : 'Add this wallpaper to the Favorites collection'
+                            ? t('wallpaper.favoriteOnHelp')
+                            : t('wallpaper.favoriteOffHelp')
                     }
                 >
                     <span aria-hidden="true">{state.currentFavorite ? '♥' : '♡'}</span>{' '}
-                    {state.currentFavorite ? 'In favorites' : 'Add to favorites'}
+                    {state.currentFavorite ? t('library.inFavorites') : t('library.addFavorite')}
                 </button>
                 <button
                     type="button"
@@ -199,96 +201,94 @@ export function WallpaperView({active}: Props) {
                         }, 'hide')
                     }
                     disabled={busy !== null || !state.lastChange}
-                    title="Never show this wallpaper again, and change to the next"
+                    title={t('wallpaper.hideHelp')}
                 >
-                    {busy === 'hide' ? 'Changing…' : "Don't show this again"}
+                    {busy === 'hide' ? t('wallpaper.changing') : t('wallpaper.hide')}
                 </button>
                 <p className="muted" id="wallpaper-now-note">
                     {nothingToShow
                         ? s.collectionId !== 0 && !collectionMissing
-                            ? 'This collection is empty. Add images to it in the Library tab, or choose other images below.'
-                            : 'There are no images yet. Download some in the Search tab, or choose a saved search below.'
+                            ? t('wallpaper.collectionEmpty')
+                            : t('wallpaper.noImages')
                         : state.lastChange
-                          ? `Last changed ${relativeTime(state.lastChange)}.`
-                          : 'Kisetsu has not changed the wallpaper yet.'}
+                          ? t('wallpaper.lastChanged', {when: relativeTime(t, state.lastChange)})
+                          : t('wallpaper.neverChanged')}
                 </p>
             </div>
 
             <fieldset className="rotation" disabled={busy === 'save'}>
-                <legend>Automatic rotation</legend>
+                <legend>{t('wallpaper.rotation')}</legend>
 
                 <label className="toggle">
                     <input type="checkbox" checked={s.enabled} onChange={(e) => save({enabled: e.target.checked})}/>
-                    <span>Change the wallpaper automatically</span>
+                    <span>{t('wallpaper.rotate')}</span>
                 </label>
 
                 <label>
-                    How often
+                    {t('wallpaper.howOften')}
                     <select value={s.interval} onChange={(e) => save({interval: e.target.value})}>
                         {state.intervals.map((i) => (
                             <option key={i} value={i}>
-                                {intervalLabel(i)}
+                                {intervalLabel(t, i)}
                             </option>
                         ))}
                     </select>
                 </label>
 
                 <label>
-                    Images from
+                    {t('wallpaper.imagesFrom')}
                     <select
                         value={sourceKey(s)}
                         onChange={(e) => save(parseSourceKey(e.target.value))}
                     >
-                        <optgroup label="Your library">
-                            <option value="library">Whole library</option>
+                        <optgroup label={t('wallpaper.yourLibrary')}>
+                            <option value="library">{t('wallpaper.wholeLibrary')}</option>
                             {collections.map((c) => (
                                 <option key={c.id} value={sourceKey({collectionId: c.id})}>
-                                    {c.name} ({collectionCount(c.images)})
+                                    {c.name} ({collectionCount(t, c.images)})
                                 </option>
                             ))}
                             {collectionMissing && (
-                                <option value={sourceKey(s)}>Deleted collection (whole library is used)</option>
+                                <option value={sourceKey(s)}>{t('wallpaper.deletedCollection')}</option>
                             )}
                         </optgroup>
-                        <optgroup label="New images from a saved search">
+                        <optgroup label={t('wallpaper.fromSearch')}>
                             {savedSearches.map((x) => (
                                 <option key={x.id} value={sourceKey({savedSearchId: x.id})}>
                                     {x.name}
                                 </option>
                             ))}
                             {searchMissing && (
-                                <option value={sourceKey(s)}>Deleted saved search (whole library is used)</option>
+                                <option value={sourceKey(s)}>{t('wallpaper.deletedSearch')}</option>
                             )}
                             {savedSearches.length === 0 && !searchMissing && (
-                                <option disabled value="none">Save a search in the Search tab first</option>
+                                <option disabled value="none">{t('wallpaper.noSearches')}</option>
                             )}
                         </optgroup>
-                        <optgroup label="Your folders">
+                        <optgroup label={t('wallpaper.yourFolders')}>
                             {folders.map((f) => (
                                 <option key={f.id} value={sourceKey({folderId: f.id})}>
-                                    {f.name} ({collectionCount(f.images)})
+                                    {f.name} ({collectionCount(t, f.images)})
                                 </option>
                             ))}
                             {folderMissing && (
-                                <option value={sourceKey(s)}>Removed folder (whole library is used)</option>
+                                <option value={sourceKey(s)}>{t('wallpaper.removedFolder')}</option>
                             )}
                             {folders.length === 0 && !folderMissing && (
-                                <option disabled value="no-folder">Add a folder in the Library tab first</option>
+                                <option disabled value="no-folder">{t('wallpaper.noFolders')}</option>
                             )}
                         </optgroup>
                     </select>
                 </label>
                 <p className="muted small">
                     {fromSearch
-                        ? `${collectionCount(state.sourceImages)} from this search so far. When fewer than 3 are left unshown, ` +
-                          'Kisetsu downloads new ones at screen size before changing the wallpaper.'
+                        ? t('wallpaper.sourceSearch', {images: collectionCount(t, state.sourceImages)})
                         : s.folderId !== 0 && !folderMissing
-                          ? `${collectionCount(state.sourceImages)} to choose from. Kisetsu reads the folder again ` +
-                            'before each change, so new images take part.'
-                          : `${collectionCount(state.sourceImages)} to choose from.`}
+                          ? t('wallpaper.sourceFolder', {images: collectionCount(t, state.sourceImages)})
+                          : t('wallpaper.source', {images: collectionCount(t, state.sourceImages)})}
                 </p>
 
-                <div role="radiogroup" aria-label="Order" className="order">
+                <div role="radiogroup" aria-label={t('wallpaper.order')} className="order">
                     <label className="toggle">
                         <input
                             type="radio"
@@ -296,7 +296,7 @@ export function WallpaperView({active}: Props) {
                             checked={s.order === 'random'}
                             onChange={() => save({order: 'random'})}
                         />
-                        <span>Random, each image once before any repeats</span>
+                        <span>{t('wallpaper.orderRandom')}</span>
                     </label>
                     <label className="toggle">
                         <input
@@ -305,7 +305,7 @@ export function WallpaperView({active}: Props) {
                             checked={s.order === 'sequential'}
                             onChange={() => save({order: 'sequential'})}
                         />
-                        <span>In the order they were added</span>
+                        <span>{t('wallpaper.orderAdded')}</span>
                     </label>
                 </div>
             </fieldset>
@@ -313,17 +313,20 @@ export function WallpaperView({active}: Props) {
             <div className="rotation-status" aria-live="polite">
                 {s.enabled && state.agent.running && state.nextChange && (
                     <p>
-                        Next change at {clockTime(state.nextChange)} ({relativeTime(state.nextChange)}).
+                        {t('wallpaper.nextChange', {
+                            time: clockTime(state.nextChange, lang),
+                            when: relativeTime(t, state.nextChange),
+                        })}
                     </p>
                 )}
                 {(s.enabled || state.text.clock || state.showInTray) && !state.agent.running && !state.agent.error && (
                     <div className="warning" role="alert">
                         <p>
                             {s.enabled
-                                ? 'Rotation is on, but the background process that changes the wallpaper is not running.'
+                                ? t('wallpaper.agentDownRotation')
                                 : state.text.clock
-                                  ? 'The clock is on, but the background process that redraws it is not running.'
-                                  : 'The background process that shows the tray icon is not running.'}
+                                  ? t('wallpaper.agentDownClock')
+                                  : t('wallpaper.agentDownTray')}
                         </p>
                         <button
                             type="button"
@@ -331,36 +334,35 @@ export function WallpaperView({active}: Props) {
                             onClick={() => apply(StartAgent, 'save')}
                             disabled={busy !== null}
                         >
-                            Start it
+                            {t('wallpaper.startAgent')}
                         </button>
                     </div>
                 )}
                 {state.agent.error && <p className="error">{state.agent.error}</p>}
-                {!s.enabled && <p className="muted">Rotation is off.</p>}
+                {!s.enabled && <p className="muted">{t('wallpaper.rotationOff')}</p>}
                 <p className="muted small">
-                    Rotation runs in a small background process, also while this window is closed. It starts when you
-                    log in.
+                    {t('wallpaper.agentHelp')}
                 </p>
             </div>
 
             <fieldset className="wallpaper-text" disabled={busy === 'save'}>
-                <legend>On the wallpaper</legend>
+                <legend>{t('wallpaper.onWallpaper')}</legend>
                 <label className="toggle">
                     <input
                         type="checkbox"
                         checked={state.text.credit}
                         onChange={(e) => saveText({credit: e.target.checked})}
                     />
-                    <span>Show the author, license and source</span>
+                    <span>{t('wallpaper.showCredit')}</span>
                 </label>
                 <label>
-                    Corner
+                    {t('wallpaper.corner')}
                     <select
                         value={state.text.creditCorner}
                         onChange={(e) => saveText({creditCorner: e.target.value})}
                         disabled={!state.text.credit}
                     >
-                        {corners.map((c) => (
+                        {corners(t).map((c) => (
                             <option key={c.value} value={c.value}>
                                 {c.label}
                             </option>
@@ -374,17 +376,17 @@ export function WallpaperView({active}: Props) {
                         checked={state.text.clock}
                         onChange={(e) => saveText({clock: e.target.checked})}
                     />
-                    <span>Show a clock</span>
+                    <span>{t('wallpaper.showClock')}</span>
                 </label>
                 <div className="clock-options">
                     <label>
-                        Corner
+                        {t('wallpaper.corner')}
                         <select
                             value={state.text.clockCorner}
                             onChange={(e) => saveText({clockCorner: e.target.value})}
                             disabled={!state.text.clock}
                         >
-                            {corners.map((c) => (
+                            {corners(t).map((c) => (
                                 <option key={c.value} value={c.value}>
                                     {c.label}
                                 </option>
@@ -392,24 +394,24 @@ export function WallpaperView({active}: Props) {
                         </select>
                     </label>
                     <label>
-                        Time
+                        {t('wallpaper.time')}
                         <select
                             value={state.text.clock12h ? '12h' : '24h'}
                             onChange={(e) => saveText({clock12h: e.target.value === '12h'})}
                             disabled={!state.text.clock}
                         >
-                            <option value="24h">24-hour (15:04)</option>
-                            <option value="12h">12-hour (3:04 PM)</option>
+                            <option value="24h">{t('wallpaper.time24')}</option>
+                            <option value="12h">{t('wallpaper.time12')}</option>
                         </select>
                     </label>
                     <label>
-                        Size
+                        {t('wallpaper.size')}
                         <select
                             value={state.text.clockSize}
                             onChange={(e) => saveText({clockSize: e.target.value})}
                             disabled={!state.text.clock}
                         >
-                            {clockSizes.map((c) => (
+                            {clockSizes(t).map((c) => (
                                 <option key={c.value} value={c.value}>
                                     {c.label}
                                 </option>
@@ -424,12 +426,11 @@ export function WallpaperView({active}: Props) {
                         onChange={(e) => saveText({clockDate: e.target.checked})}
                         disabled={!state.text.clock}
                     />
-                    <span>Show the date under the time</span>
+                    <span>{t('wallpaper.showDate')}</span>
                 </label>
 
                 <p className="muted small">
-                    The background process redraws the clock every minute. While it is on, Kisetsu keeps showing the
-                    wallpaper it set last.
+                    {t('wallpaper.clockHelp')}
                 </p>
 
                 <label className="toggle">
@@ -439,23 +440,23 @@ export function WallpaperView({active}: Props) {
                         disabled={!state.text.textFilePath}
                         onChange={(e) => saveText({textFile: e.target.checked})}
                     />
-                    <span>Show text from a file</span>
+                    <span>{t('wallpaper.showText')}</span>
                 </label>
                 <div className="clock-options">
                     <p className="text-file-path">
-                        {state.text.textFilePath ? <code>{state.text.textFilePath}</code> : 'No file chosen.'}{' '}
+                        {state.text.textFilePath ? <code>{state.text.textFilePath}</code> : t('wallpaper.noFile')}{' '}
                         <button type="button" className="btn secondary" onClick={chooseTextFile}>
-                            Choose file…
+                            {t('wallpaper.chooseFile')}
                         </button>
                     </p>
                     <label>
-                        Corner
+                        {t('wallpaper.corner')}
                         <select
                             value={state.text.textFileCorner}
                             onChange={(e) => saveText({textFileCorner: e.target.value})}
                             disabled={!state.text.textFile}
                         >
-                            {corners.map((c) => (
+                            {corners(t).map((c) => (
                                 <option key={c.value} value={c.value}>
                                     {c.label}
                                 </option>
@@ -463,13 +464,13 @@ export function WallpaperView({active}: Props) {
                         </select>
                     </label>
                     <label>
-                        Size
+                        {t('wallpaper.size')}
                         <select
                             value={state.text.textFileSize}
                             onChange={(e) => saveText({textFileSize: e.target.value})}
                             disabled={!state.text.textFile}
                         >
-                            {clockSizes.map((c) => (
+                            {clockSizes(t).map((c) => (
                                 <option key={c.value} value={c.value}>
                                     {c.label}
                                 </option>
@@ -478,18 +479,15 @@ export function WallpaperView({active}: Props) {
                     </label>
                 </div>
                 <p className="muted small">
-                    Up to 10 lines of the file, updated when it changes. Whatever is in it will be on your desktop,
-                    also in screenshots and screen sharing: do not choose a file with passwords or private notes.
-                    Kisetsu never runs commands; to show the output of one (for example <code>df -h</code>), let
-                    your own scheduled task write it to the file. The file must be yours and writable only by you.
+                    {rich('wallpaper.textHelp', {command: <code>df -h</code>})}
                 </p>
 
-                <h3 className="wallpaper-text-heading">Effects</h3>
+                <h3 className="wallpaper-text-heading">{t('wallpaper.effects')}</h3>
                 <div className="clock-options">
                     <label>
-                        Style
+                        {t('wallpaper.style')}
                         <select value={state.text.style} onChange={(e) => saveText({style: e.target.value})}>
-                            {styles.map((s) => (
+                            {styles(t).map((s) => (
                                 <option key={s.value} value={s.value}>
                                     {s.label}
                                 </option>
@@ -499,12 +497,12 @@ export function WallpaperView({active}: Props) {
                     {state.text.style !== 'none' && (
                         <>
                             <label>
-                                {styleSize(state.text.style).label}
+                                {styleSize(t, state.text.style).label}
                                 <select
                                     value={state.text.styleSize}
                                     onChange={(e) => saveText({styleSize: e.target.value})}
                                 >
-                                    {styleSize(state.text.style).options.map((o) => (
+                                    {styleSize(t, state.text.style).options.map((o) => (
                                         <option key={o.value} value={o.value}>
                                             {o.label}
                                         </option>
@@ -512,7 +510,7 @@ export function WallpaperView({active}: Props) {
                                 </select>
                             </label>
                             <label>
-                                Strength
+                                {t('wallpaper.strength')}
                                 <select
                                     value={state.text.styleMix}
                                     onChange={(e) => saveText({styleMix: Number(e.target.value)})}
@@ -529,9 +527,9 @@ export function WallpaperView({active}: Props) {
                 </div>
                 <div className="clock-options">
                     <label>
-                        Darken
+                        {t('wallpaper.darken')}
                         <select value={state.text.darken} onChange={(e) => saveText({darken: e.target.value})}>
-                            {effectLevels.map((l) => (
+                            {effectLevels(t).map((l) => (
                                 <option key={l.value} value={l.value}>
                                     {l.label}
                                 </option>
@@ -539,9 +537,9 @@ export function WallpaperView({active}: Props) {
                         </select>
                     </label>
                     <label>
-                        Blur
+                        {t('wallpaper.blur')}
                         <select value={state.text.blur} onChange={(e) => saveText({blur: e.target.value})}>
-                            {effectLevels.map((l) => (
+                            {effectLevels(t).map((l) => (
                                 <option key={l.value} value={l.value}>
                                     {l.label}
                                 </option>
@@ -549,11 +547,11 @@ export function WallpaperView({active}: Props) {
                         </select>
                     </label>
                     <label>
-                        Colors
+                        {t('wallpaper.colors')}
                         <select value={state.text.tone} onChange={(e) => saveText({tone: e.target.value})}>
-                            {tones.map((t) => (
-                                <option key={t.value} value={t.value}>
-                                    {t.label}
+                            {tones(t).map((tone) => (
+                                <option key={tone.value} value={tone.value}>
+                                    {tone.label}
                                 </option>
                             ))}
                         </select>
@@ -565,28 +563,23 @@ export function WallpaperView({active}: Props) {
                         checked={state.text.vignette}
                         onChange={(e) => saveText({vignette: e.target.checked})}
                     />
-                    <span>Darker edges (vignette)</span>
+                    <span>{t('wallpaper.vignette')}</span>
                 </label>
                 <p className="muted small">
-                    A style redraws the picture; with Colors it can also be black and white or sepia. Random gives
-                    each image one of the styles except neon edges and pencil, and keeps it for that image. The other
-                    effects make text and desktop icons easier to read on bright or busy images.
+                    {t('wallpaper.effectsHelp')}
                 </p>
 
                 <p className="muted small">
-                    Kisetsu draws the text and effects on a copy of the image, cropped to your screen; the image in
-                    your library is not changed.
-                    {state.varietyRunning &&
-                        ' While Variety is running, images you choose with “Set as wallpaper” go to Variety, without text.'}
+                    {t('wallpaper.copyHelp')}
+                    {state.varietyRunning && ` ${t('wallpaper.varietyText')}`}
                 </p>
             </fieldset>
 
             <fieldset className="hidden-images">
-                <legend>Hidden from rotation</legend>
+                <legend>{t('wallpaper.hidden')}</legend>
                 {hidden.length === 0 ? (
                     <p className="muted small">
-                        No hidden images. “Don't show again” in the tray menu or in an image's preview keeps an image
-                        out of rotation without deleting it.
+                        {t('wallpaper.noHidden')}
                     </p>
                 ) : (
                     <ul className="hidden-list">
@@ -602,7 +595,7 @@ export function WallpaperView({active}: Props) {
                                             .catch((err: unknown) => setError(toBackendError(err)))
                                     }
                                 >
-                                    Show again
+                                    {t('wallpaper.showAgain')}
                                 </button>
                             </li>
                         ))}
@@ -611,7 +604,7 @@ export function WallpaperView({active}: Props) {
             </fieldset>
 
             <fieldset className="tray" disabled={busy === 'save'}>
-                <legend>Tray icon</legend>
+                <legend>{t('wallpaper.tray')}</legend>
                 <label className="toggle">
                     <input
                         type="checkbox"
@@ -621,15 +614,14 @@ export function WallpaperView({active}: Props) {
                             apply(() => SetShowInTray(show), 'save');
                         }}
                     />
-                    <span>Show Kisetsu in the system tray</span>
+                    <span>{t('wallpaper.showTray')}</span>
                 </label>
                 <p className="muted small">
-                    The icon’s menu goes back or on to another wallpaper, hides this one, turns rotation on or off, and opens this window or About Kisetsu.
+                    {t('wallpaper.trayHelp')}
                 </p>
                 {state.showInTray && !state.trayHost && (
                     <p className="warning" role="note">
-                        Your desktop does not show tray icons. On GNOME, turn on the extension “AppIndicator and
-                        KStatusNotifierItem Support” (Ubuntu has it on by default). Rotation works either way.
+                        {t('wallpaper.noTrayHost')}
                     </p>
                 )}
             </fieldset>
@@ -637,8 +629,7 @@ export function WallpaperView({active}: Props) {
             {state.agent.outdated && (
                 <div className="warning" role="alert">
                     <p>
-                        The background process starts a different copy of Kisetsu than this one (it was moved or
-                        rebuilt).
+                        {t('wallpaper.agentOutdated')}
                     </p>
                     <button
                         type="button"
@@ -646,7 +637,7 @@ export function WallpaperView({active}: Props) {
                         onClick={() => apply(RepairAgent, 'save')}
                         disabled={busy !== null}
                     >
-                        Use this copy
+                        {t('wallpaper.useThisCopy')}
                     </button>
                 </div>
             )}
@@ -654,8 +645,7 @@ export function WallpaperView({active}: Props) {
             {state.varietyRunning && (
                 <div className="warning" role="note">
                     <p>
-                        Variety is running and changes the wallpaper too. To let Kisetsu rotate, turn off Variety’s
-                        automatic change (Variety preferences → “Change wallpaper every…”), or quit Variety.
+                        {t('wallpaper.varietyRunning')}
                     </p>
                 </div>
             )}

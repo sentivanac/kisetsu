@@ -20,7 +20,7 @@ func TestHiddenTagsThroughApp(t *testing.T) {
 	if tags, err := app.SetTagHidden("barefoot", false); err != nil || tags == nil || len(tags) != 0 {
 		t.Errorf("show: %q, %v", tags, err)
 	}
-	if _, err := app.SetTagHidden(`"`, true); apperr.ToPublic(err).Code != apperr.InvalidInput {
+	if _, err := app.SetTagHidden(`"`, true); apperr.ToPublic(err, "en").Code != apperr.InvalidInput {
 		t.Errorf("invalid tag: err = %v, want invalid_input", err)
 	}
 }
@@ -31,7 +31,7 @@ func TestImageTagsWithoutTags(t *testing.T) {
 	if tags, err := app.ImageTags("w", "abc"); err != nil || tags == nil || len(tags) != 0 {
 		t.Errorf("tags = %q, %v; want []", tags, err)
 	}
-	if _, err := app.ImageTags("nope", "abc"); apperr.ToPublic(err).Code != apperr.InvalidInput {
+	if _, err := app.ImageTags("nope", "abc"); apperr.ToPublic(err, "en").Code != apperr.InvalidInput {
 		t.Errorf("unknown source: err = %v", err)
 	}
 }

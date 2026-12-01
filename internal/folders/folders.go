@@ -19,6 +19,7 @@ import (
 
 	_ "golang.org/x/image/webp"
 
+	"github.com/sentivanac/kisetsu/internal/i18n"
 	"github.com/sentivanac/kisetsu/internal/images"
 	"github.com/sentivanac/kisetsu/internal/imaging"
 	"github.com/sentivanac/kisetsu/internal/library"
@@ -225,7 +226,7 @@ func readHeader(p string, fi fs.FileInfo, mime string) (library.Entry, bool) {
 			FileSize: fi.Size(),
 			License: images.License{
 				Status: images.LicenseUnknown,
-				Notice: "From a folder on your computer. Kisetsu knows nothing about its author or license.",
+				Notice: i18n.Mark("From a folder on your computer. Kisetsu knows nothing about its author or license."),
 			},
 		},
 		FileModTime: fi.ModTime().UnixNano(),

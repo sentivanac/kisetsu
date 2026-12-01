@@ -28,7 +28,7 @@ func problemOf(t *testing.T, err error) string {
 	if !errors.As(err, &p) {
 		t.Fatalf("err = %v, want a problem shown on the wallpaper", err)
 	}
-	return p.msg
+	return p.Error()
 }
 
 func TestReadTextFile(t *testing.T) {

@@ -315,7 +315,7 @@ func (a *App) notifyDownload(p downloads.Progress) {
 		FetchedID:  p.FetchedID,
 	}
 	if p.Err != nil {
-		public := apperr.ToPublic(downloadError(p.Err))
+		public := apperr.ToPublic(downloadError(p.Err), a.lang())
 		event.Error = &public
 	}
 	a.emit(DownloadProgressEvent, event)

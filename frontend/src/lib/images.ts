@@ -1,4 +1,5 @@
 import type {images} from '../../wailsjs/go/models';
+import type {T} from './locales';
 
 type Image = images.Image;
 
@@ -20,8 +21,9 @@ export function appendUnique<T extends Pick<Image, 'provider' | 'providerId'>>(e
     return added.length === 0 ? existing : [...existing, ...added];
 }
 
-// formatFileSize returns a short size such as "1.2 MB", or "" if unknown.
-export function formatFileSize(bytes: number): string {
+// formatFileSize returns a short size such as "1.2 MB" ("1,2 MB" in
+// Serbian), or "" if unknown.
+export function formatFileSize(bytes: number, lang = 'en'): string {
     if (!Number.isFinite(bytes) || bytes <= 0) return '';
     const units = ['B', 'KB', 'MB', 'GB'];
     let value = bytes;
@@ -31,7 +33,12 @@ export function formatFileSize(bytes: number): string {
         unit++;
     }
     const digits = unit === 0 || value >= 10 ? 0 : 1;
-    return `${value.toFixed(digits)} ${units[unit]}`;
+    const number = new Intl.NumberFormat(lang, {
+        minimumFractionDigits: digits,
+        maximumFractionDigits: digits,
+        useGrouping: false,
+    });
+    return `${number.format(value)} ${units[unit]}`;
 }
 
 // formatType turns a MIME type such as "image/jpeg" into "JPEG".
@@ -41,8 +48,8 @@ export function formatType(mime: string): string {
 }
 
 // licenseLabel is the short license text shown with an image.
-export function licenseLabel(license: Pick<images.License, 'status' | 'name'>): string {
-    return license.status === 'known' && license.name ? license.name : 'License unknown';
+export function licenseLabel(t: T, license: Pick<images.License, 'status' | 'name'>): string {
+    return license.status === 'known' && license.name ? license.name : t('images.licenseUnknown');
 }
 
 export type Orientation = 'landscape' | 'portrait' | 'square';

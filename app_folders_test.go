@@ -71,7 +71,7 @@ func TestFolderInTheWindow(t *testing.T) {
 
 	// Never deleted from the window.
 	err = app.DeleteFromLibrary(page.Items[0].ID)
-	if err == nil || apperr.ToPublic(err).Code != apperr.InvalidInput {
+	if err == nil || apperr.ToPublic(err, "en").Code != apperr.InvalidInput {
 		t.Errorf("deleting a folder image: %v", err)
 	}
 	if _, err := os.Stat(filepath.Join(dir, "a.jpg")); err != nil {

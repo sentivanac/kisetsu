@@ -2,6 +2,7 @@ import {useEffect, useState} from 'react';
 import {ImageCollections} from '../../wailsjs/go/main/App';
 import {main} from '../../wailsjs/go/models';
 import {NameForm} from './NameForm';
+import {useI18n} from './LanguageProvider';
 
 interface Props {
     imageID: number;
@@ -13,6 +14,7 @@ interface Props {
 
 // CollectionPicker shows and changes the collections of one library image.
 export function CollectionPicker({imageID, collections, onToggle, onCreateWith}: Props) {
+    const {t} = useI18n();
     const [member, setMember] = useState<Set<number> | null>(null);
     const [creating, setCreating] = useState(false);
     const [error, setError] = useState<string | null>(null);
@@ -21,7 +23,7 @@ export function CollectionPicker({imageID, collections, onToggle, onCreateWith}:
         setMember(null);
         ImageCollections(imageID)
             .then((ids) => setMember(new Set(ids)))
-            .catch(() => setError('Collections could not be loaded.'));
+            .catch(() => setError(t('collections.notLoaded')));
     }, [imageID, collections]);
 
     function toggle(id: number) {
@@ -35,13 +37,13 @@ export function CollectionPicker({imageID, collections, onToggle, onCreateWith}:
                 else updated.delete(id);
                 setMember(updated);
             })
-            .catch(() => setError('The collection could not be changed.'));
+            .catch(() => setError(t('collections.notChanged')));
     }
 
     return (
         <fieldset className="collection-picker">
-            <legend>Collections</legend>
-            {collections.length === 0 && !creating && <p className="muted">No collections yet.</p>}
+            <legend>{t('collections.title')}</legend>
+            {collections.length === 0 && !creating && <p className="muted">{t('collections.none')}</p>}
             {member &&
                 collections.map((c) => (
                     <label key={c.id} className="source">
@@ -51,15 +53,15 @@ export function CollectionPicker({imageID, collections, onToggle, onCreateWith}:
                 ))}
             {creating ? (
                 <NameForm
-                    label="New collection name"
-                    submitLabel="Create and add"
+                    label={t('collections.newName')}
+                    submitLabel={t('collections.createAndAdd')}
                     existing={collections}
                     onSubmit={(name) => onCreateWith(name).then(() => setCreating(false))}
                     onCancel={() => setCreating(false)}
                 />
             ) : (
                 <button type="button" className="link" onClick={() => setCreating(true)}>
-                    + New collection
+                    {t('collections.new')}
                 </button>
             )}
             {error && (

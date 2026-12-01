@@ -138,6 +138,16 @@
     color: var(--accent);
 }
 
+.about-language {
+    margin-top: 1rem;
+}
+
+.about-language label {
+    display: flex;
+    align-items: baseline;
+    gap: 0.5rem;
+}
+
 .about-update label {
     display: flex;
     align-items: baseline;

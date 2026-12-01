@@ -3,7 +3,6 @@ package main
 import (
 	"context"
 	"errors"
-	"fmt"
 
 	"github.com/sentivanac/kisetsu/internal/apperr"
 	"github.com/sentivanac/kisetsu/internal/images"
@@ -72,7 +71,7 @@ func (a *App) SearchSources(sources []search.SourcePage, query providers.Query) 
 			Count:      out.Count,
 		}
 		if out.Err != nil {
-			public := apperr.ToPublic(a.searchError(out.Err))
+			public := apperr.ToPublic(a.searchError(out.Err), a.lang())
 			status.Error = &public
 		}
 		result.Sources[i] = status
@@ -142,18 +141,17 @@ func (a *App) searchError(err error) error {
 			"This search is not valid. Check the search text and filters.", err)
 
 	case errors.Is(err, providers.ErrRateLimited):
-		e := apperr.New(apperr.RateLimited,
-			fmt.Sprintf("%s received too many searches. Please wait a moment and try again.", name), err)
+		e := apperr.Newf(apperr.RateLimited, err,
+			"%s received too many searches. Please wait a moment and try again.", name)
 		e.RetryAfter = pe.RetryAfter
 		return e
 
 	case errors.Is(err, context.DeadlineExceeded):
-		return apperr.New(apperr.ProviderUnavailable,
-			fmt.Sprintf("%s did not respond in time. Please try again.", name), err)
+		return apperr.Newf(apperr.ProviderUnavailable, err, "%s did not respond in time. Please try again.", name)
 
 	case errors.Is(err, providers.ErrUnavailable):
-		return apperr.New(apperr.ProviderUnavailable,
-			fmt.Sprintf("%s could not be reached. Check your internet connection and try again.", name), err)
+		return apperr.Newf(apperr.ProviderUnavailable, err,
+			"%s could not be reached. Check your internet connection and try again.", name)
 	}
 	return apperr.InternalError(err)
 }

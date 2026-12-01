@@ -1,3 +1,4 @@
+import type {Key, T} from './locales';
 // Minimum-resolution choices for the search form.
 
 export interface Resolution {
@@ -25,8 +26,8 @@ export function parseResolutionKey(key: string): Resolution {
         : anyResolution;
 }
 
-export function resolutionLabel(r: Resolution): string {
-    return r.width === 0 && r.height === 0 ? 'Any' : `${r.width} × ${r.height}`;
+export function resolutionLabel(t: T, r: Resolution): string {
+    return r.width === 0 && r.height === 0 ? t('filters.any') : `${r.width} × ${r.height}`;
 }
 
 // resolutionOptions lists the presets, plus the current value when it is
@@ -43,10 +44,10 @@ export function resolutionOptions(current: Resolution): Resolution[] {
 export const allCategories = ['general', 'anime', 'people'] as const;
 export type Category = (typeof allCategories)[number];
 
-export const categoryLabels: Record<Category, string> = {
-    general: 'General',
-    anime: 'Anime',
-    people: 'People',
+export const categoryLabels: Record<Category, Key> = {
+    general: 'category.general',
+    anime: 'category.anime',
+    people: 'category.people',
 };
 
 export function categoryChecked(chosen: string[], category: Category): boolean {

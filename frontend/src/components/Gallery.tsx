@@ -1,5 +1,6 @@
 import {images} from '../../wailsjs/go/models';
 import {imageKey, orientationOf} from '../lib/images';
+import {useI18n} from './LanguageProvider';
 
 interface Props {
     items: images.Image[];
@@ -15,6 +16,8 @@ interface Props {
 // Gallery shows search results as a responsive grid of thumbnails.
 // Thumbnails load lazily, so only visible rows are downloaded.
 export function Gallery({items, sourceName, inLibrary, downloadPercent, onSelect}: Props) {
+    const {t, lang} = useI18n();
+    const shapeName = (shape: 'portrait' | 'square') => t(shape === 'portrait' ? 'shape.portrait' : 'shape.square');
     return (
         <ul className="gallery">
             {items.map((img, index) => {
@@ -29,7 +32,15 @@ export function Gallery({items, sourceName, inLibrary, downloadPercent, onSelect
                         type="button"
                         className="gallery-item"
                         onClick={() => onSelect(index)}
-                        aria-label={`Open preview, ${shape ? shape + ', ' : ''}${img.width} by ${img.height}, from ${sourceName(img.provider)}${saved ? ', in your library' : ''}`}
+                        aria-label={[
+                            t('gallery.openPreview'),
+                            shape === 'portrait' || shape === 'square' ? shapeName(shape).toLocaleLowerCase(lang) : '',
+                            t('gallery.size', {width: img.width, height: img.height}),
+                            t('gallery.from', {source: sourceName(img.provider)}),
+                            saved ? t('gallery.inLibrary') : '',
+                        ]
+                            .filter(Boolean)
+                            .join(', ')}
                     >
                         <img
                             src={img.thumbnailUrl}
@@ -40,19 +51,19 @@ export function Gallery({items, sourceName, inLibrary, downloadPercent, onSelect
                             height={200}
                         />
                         {shape === 'portrait' && (
-                            <span className="gallery-badge gallery-shape" title="Portrait">
-                                ▯<span className="sr-only">Portrait</span>
+                            <span className="gallery-badge gallery-shape" title={shapeName('portrait')}>
+                                ▯<span className="sr-only">{shapeName('portrait')}</span>
                             </span>
                         )}
                         {shape === 'square' && (
-                            <span className="gallery-badge gallery-shape" title="Square">
-                                □<span className="sr-only">Square</span>
+                            <span className="gallery-badge gallery-shape" title={shapeName('square')}>
+                                □<span className="sr-only">{shapeName('square')}</span>
                             </span>
                         )}
                         <span className="gallery-badge gallery-source">{sourceName(img.provider)}</span>
                         {saved && (
-                            <span className="gallery-badge gallery-saved" title="In your library">
-                                ✓<span className="sr-only">In your library</span>
+                            <span className="gallery-badge gallery-saved" title={t('download.inLibrary')}>
+                                ✓<span className="sr-only">{t('download.inLibrary')}</span>
                             </span>
                         )}
                         <span className="gallery-badge">

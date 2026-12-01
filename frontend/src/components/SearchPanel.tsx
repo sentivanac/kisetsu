@@ -52,6 +52,7 @@ import {Gallery} from './Gallery';
 import {ImageTags} from './ImageTags';
 import {PreviewDialog} from './PreviewDialog';
 import {SavedSearchBar} from './SavedSearchBar';
+import {useI18n} from './LanguageProvider';
 
 interface Props {
     // The panel rechecks which results are in the library when it becomes
@@ -60,6 +61,7 @@ interface Props {
 }
 
 export function SearchPanel({active}: Props) {
+    const {t, rich, goText} = useI18n();
     const [available, setAvailable] = useState<SourceInfo[]>([]);
     const [selectedSources, setSelectedSources] = useState<string[]>([]);
     const [text, setText] = useState('');
@@ -225,7 +227,7 @@ export function SearchPanel({active}: Props) {
         const known = new Set(available.map((p) => p.id));
         const sources = (s.query.providerIds ?? []).filter((id) => known.has(id));
         if (sources.length === 0) {
-            setError({code: 'invalid_input', message: 'None of the sources of this saved search are available.'});
+            setError({code: 'invalid_input', message: t('search.noSavedSources')});
             return;
         }
         const res = {width: s.query.minWidth, height: s.query.minHeight};
@@ -312,7 +314,7 @@ export function SearchPanel({active}: Props) {
     function choicesFor(img: images.Image) {
         if (!downloadSettings) return [];
         const screen = {width: downloadSettings.screenWidth ?? 0, height: downloadSettings.screenHeight ?? 0};
-        return downloadChoices(img, screenCopySize(img, screen), downloadSettings.size as DownloadSize);
+        return downloadChoices(t, img, screenCopySize(img, screen), downloadSettings.size as DownloadSize);
     }
 
     useEffect(() => {
@@ -348,7 +350,7 @@ export function SearchPanel({active}: Props) {
             <SavedSearchBar
                 saved={saved}
                 activeID={activeSaved}
-                suggestedName={text.trim() || 'Popular images'}
+                suggestedName={text.trim() || t('saved.popular')}
                 canSave={selectedSources.length > 0}
                 onRun={runSaved}
                 onSave={saveCurrent}
@@ -368,52 +370,52 @@ export function SearchPanel({active}: Props) {
 
             <form className="search-form" onSubmit={runSearch} role="search">
                 <label className="search-text">
-                    <span className="sr-only">Search text</span>
+                    <span className="sr-only">{t('search.text')}</span>
                     <input
                         type="search"
                         value={text}
                         onChange={(e) => edited(setText)(e.target.value)}
-                        placeholder="Misty mountains, Japanese village…  (-word excludes)"
+                        placeholder={t('search.placeholder')}
                         maxLength={256}
                     />
                 </label>
                 <label>
-                    Minimum size
+                    {t('search.minSize')}
                     <select
                         value={resolutionKey(resolution)}
                         onChange={(e) => edited(setResolution)(parseResolutionKey(e.target.value))}
                     >
                         {resolutionOptions(resolution).map((r) => (
                             <option key={resolutionKey(r)} value={resolutionKey(r)}>
-                                {resolutionLabel(r)}
+                                {resolutionLabel(t, r)}
                             </option>
                         ))}
                     </select>
                 </label>
                 <button type="button" className="btn secondary" onClick={applyScreenSize}>
-                    Use my screen size
+                    {t('search.useScreenSize')}
                 </button>
                 <label>
-                    Orientation
+                    {t('search.orientation')}
                     <select value={orientation} onChange={(e) => edited(setOrientation)(e.target.value)}>
-                        <option value="">Any</option>
-                        <option value="landscape">Landscape</option>
-                        <option value="portrait">Portrait</option>
-                        <option value="square">Square</option>
+                        <option value="">{t('filters.any')}</option>
+                        <option value="landscape">{t('shape.landscape')}</option>
+                        <option value="portrait">{t('shape.portrait')}</option>
+                        <option value="square">{t('shape.square')}</option>
                     </select>
                 </label>
                 {loading === 'search' ? (
                     <button type="button" className="btn secondary" onClick={cancel}>
-                        Cancel
+                        {t('common.cancel')}
                     </button>
                 ) : (
                     <button type="submit" className="btn" disabled={selectedSources.length === 0}>
-                        Search
+                        {t('search.search')}
                     </button>
                 )}
 
                 <fieldset className="sources">
-                    <legend>Sources</legend>
+                    <legend>{t('search.sources')}</legend>
                     {available.map((p) => (
                         <label key={p.id} className="source">
                             <input
@@ -425,14 +427,14 @@ export function SearchPanel({active}: Props) {
                                 }}
                             />
                             <span>{p.name}</span>
-                            {p.contentWarning && <span className="source-warning">{p.contentWarning}</span>}
+                            {p.contentWarning && <span className="source-warning">{goText(p.contentWarning)}</span>}
                         </label>
                     ))}
                 </fieldset>
 
                 {showCategories && (
                     <fieldset className="sources categories">
-                        <legend>Wallhaven categories</legend>
+                        <legend>{t('search.categories')}</legend>
                         {allCategories.map((c) => (
                             <label key={c} className="source">
                                 <input
@@ -440,7 +442,7 @@ export function SearchPanel({active}: Props) {
                                     checked={categoryChecked(categories, c)}
                                     onChange={() => edited(setCategories)(toggleCategory(categories, c))}
                                 />
-                                <span>{categoryLabels[c]}</span>
+                                <span>{t(categoryLabels[c])}</span>
                             </label>
                         ))}
                     </fieldset>
@@ -448,15 +450,15 @@ export function SearchPanel({active}: Props) {
 
                 {showCategories && hiddenTags.length > 0 && (
                     <fieldset className="sources hidden-tags">
-                        <legend>Hidden Wallhaven tags</legend>
+                        <legend>{t('search.hiddenTags')}</legend>
                         <div className="chips">
                             {hiddenTags.map((tag) => (
                                 <button
                                     key={tag}
                                     type="button"
                                     className="chip"
-                                    title={`Show images tagged “${tag}” again`}
-                                    aria-label={`Show images tagged ${tag} again`}
+                                    title={t('tags.show', {tag})}
+                                    aria-label={t('tags.show', {tag})}
                                     onClick={() => setTagHidden(tag, false)}
                                 >
                                     {tag} <span aria-hidden="true">×</span>
@@ -470,33 +472,30 @@ export function SearchPanel({active}: Props) {
             <div aria-live="polite">
                 {error && (
                     <p className="error" role="alert">
-                        {describeError(error)}
+                        {describeError(t, error)}
                     </p>
                 )}
                 {selectedSources.length === 0 && filtersLoaded && (
-                    <p className="muted">Select at least one source to search.</p>
+                    <p className="muted">{t('search.noSources')}</p>
                 )}
                 {!activeQuery && loading === null && !error && selectedSources.length > 0 && (
                     <div className="search-intro muted">
-                        <p>
-                            Describe what you would like to see, for example <q>misty mountains -snow</q>, and press
-                            Search. A word with a minus in front is left out.
-                        </p>
-                        <p>Search without words to see popular images.</p>
+                        <p>{rich('search.intro', {example: <q>{t('search.introExample')}</q>})}</p>
+                        <p>{t('search.introPopular')}</p>
                     </div>
                 )}
                 {statuses.length > 0 && (
                     <ul className="source-status">
                         {statuses.map((s) => (
                             <li key={s.providerId} className={s.error ? 'error' : undefined}>
-                                {statusLabel(s)}
+                                {statusLabel(t, s)}
                             </li>
                         ))}
                     </ul>
                 )}
                 {suggestions.length > 0 && (
                     <p className="suggestions">
-                        <span className="muted">Also try:</span>{' '}
+                        <span className="muted">{t('search.alsoTry')}</span>{' '}
                         {suggestions.map((suggestion, i) => (
                             <span key={suggestion}>
                                 {i > 0 && <span className="muted"> · </span>}
@@ -508,7 +507,7 @@ export function SearchPanel({active}: Props) {
                     </p>
                 )}
                 {finished && results.length === 0 && statuses.every((s) => !s.error) && (
-                    <p className="muted">No images match this search. Try other words or fewer filters.</p>
+                    <p className="muted">{t('search.noResults')}</p>
                 )}
             </div>
 
@@ -523,11 +522,11 @@ export function SearchPanel({active}: Props) {
             {activeQuery && morePages.length > 0 && (
                 <div className="load-more">
                     <button type="button" className="btn secondary" onClick={loadMore} disabled={loading !== null}>
-                        {loading === 'more' ? 'Loading…' : 'Load more'}
+                        {loading === 'more' ? t('search.loading') : t('search.loadMore')}
                     </button>
                     {loading === 'more' && (
                         <button type="button" className="btn secondary" onClick={cancel}>
-                            Cancel
+                            {t('common.cancel')}
                         </button>
                     )}
                 </div>

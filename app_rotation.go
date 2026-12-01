@@ -8,6 +8,7 @@ import (
 	"github.com/sentivanac/kisetsu/internal/agent"
 	"github.com/sentivanac/kisetsu/internal/apperr"
 	"github.com/sentivanac/kisetsu/internal/autostart"
+	"github.com/sentivanac/kisetsu/internal/i18n"
 	"github.com/sentivanac/kisetsu/internal/onscreen"
 	"github.com/sentivanac/kisetsu/internal/rotation"
 	"github.com/sentivanac/kisetsu/internal/wallpaper"
@@ -99,7 +100,7 @@ func (a *App) GetRotation() (state RotationState, err error) {
 	if err != nil {
 		// The settings are still useful without agent details.
 		a.log.Warn("cannot read agent status", "err", err)
-		state.Agent.Error = "The state of the background process could not be read."
+		state.Agent.Error = i18n.T(a.lang(), "The state of the background process could not be read.")
 	}
 	if prefs, err := agent.LoadPrefs(a.ctx, a.settings); err == nil {
 		state.ShowInTray = prefs.ShowInTray
@@ -330,9 +331,9 @@ func (a *App) PreviousWallpaper() (state RotationState, err error) {
 func agentError(err error) error {
 	switch {
 	case errors.Is(err, autostart.ErrForeign):
-		return apperr.New(apperr.InvalidInput,
-			"An autostart entry "+autostart.Location+" already exists and was not created by Kisetsu, "+
-				"so it was left alone. Rename or remove it to use rotation.", err)
+		return apperr.Newf(apperr.InvalidInput, err,
+			"An autostart entry %s already exists and was not created by Kisetsu, "+
+				"so it was left alone. Rename or remove it to use rotation.", autostart.Location)
 	case errors.Is(err, autostart.ErrTemporaryExecutable):
 		return apperr.New(apperr.InvalidInput,
 			"Kisetsu is running from a temporary build. Build it (make build) and start that copy to enable rotation.", err)

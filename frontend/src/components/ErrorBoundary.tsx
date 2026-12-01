@@ -1,4 +1,5 @@
 import {Component, ErrorInfo, ReactNode} from 'react';
+import {translator} from '../lib/locales';
 
 interface Props {
     children: ReactNode;
@@ -23,12 +24,15 @@ export class ErrorBoundary extends Component<Props, State> {
 
     render() {
         if (this.state.failed) {
+            // The boundary is outside LanguageProvider, which sets the
+            // page's language.
+            const t = translator(document.documentElement.lang);
             return (
                 <main className="app" role="alert">
-                    <h1 className="title">Something went wrong</h1>
-                    <p className="tagline">The interface hit an unexpected error.</p>
+                    <h1 className="title">{t('crash.title')}</h1>
+                    <p className="tagline">{t('crash.text')}</p>
                     <button type="button" className="btn" onClick={() => window.location.reload()}>
-                        Reload
+                        {t('crash.reload')}
                     </button>
                 </main>
             );

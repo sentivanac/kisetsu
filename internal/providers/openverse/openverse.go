@@ -20,6 +20,7 @@ import (
 
 	"golang.org/x/time/rate"
 
+	"github.com/sentivanac/kisetsu/internal/i18n"
 	"github.com/sentivanac/kisetsu/internal/images"
 	"github.com/sentivanac/kisetsu/internal/providers"
 )
@@ -87,8 +88,8 @@ func (p *Provider) Name() string { return "Openverse" }
 // ContentWarning implements providers.ContentWarner: the museums include
 // nudes in art, and Openverse's mature flag is not complete.
 func (p *Provider) ContentWarning() string {
-	return "Openverse here searches three museums and the WordPress Photo Directory. Museums " +
-		"include nudes in art; Kisetsu filters the results, but some unsuitable images may still appear."
+	return i18n.Mark("Openverse here searches three museums and the WordPress Photo Directory. Museums " +
+		"include nudes in art; Kisetsu filters the results, but some unsuitable images may still appear.")
 }
 
 // Search returns one page of results for q.
@@ -321,7 +322,7 @@ func (r result) license() images.License {
 	if name == "" {
 		return images.License{
 			Status: images.LicenseUnknown,
-			Notice: "Openverse gives no license for this image. Check its page before reusing it.",
+			Notice: i18n.Mark("Openverse gives no license for this image. Check its page before reusing it."),
 		}
 	}
 	l := images.License{Status: images.LicenseKnown, Name: name}
@@ -329,7 +330,7 @@ func (r result) license() images.License {
 		l.URL = r.LicenseURL
 	}
 	if strings.HasPrefix(code, "by") {
-		l.Notice = "Attribution required: credit the author and link the license when you share this image."
+		l.Notice = i18n.Mark("Attribution required: credit the author and link the license when you share this image.")
 	}
 	return l
 }

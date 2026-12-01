@@ -151,7 +151,7 @@ func NewApp(d Deps) *App {
 	a.aboutRequested.Store(d.ShowAbout)
 	a.closing.Store(d.Closing)
 	a.updates = d.Updates
-	a.favs = favorites{settings: d.Settings, library: d.Library, fetched: d.Fetched}
+	a.favs = favorites{settings: d.Settings, library: d.Library, fetched: d.Fetched, lang: a.lang}
 	return a
 }
 

@@ -11,7 +11,7 @@ import (
 func TestToPublicKeepsCodeAndMessage(t *testing.T) {
 	err := New(Unavailable, "Database is not available.", errors.New("disk I/O error at /secret/path"))
 
-	got := ToPublic(err)
+	got := ToPublic(err, "en")
 	want := PublicError{Code: Unavailable, Message: "Database is not available."}
 	if got != want {
 		t.Errorf("got %+v, want %+v", got, want)
@@ -21,10 +21,10 @@ func TestToPublicKeepsCodeAndMessage(t *testing.T) {
 func TestToPublicRoundsRetryAfterUp(t *testing.T) {
 	err := &Error{Code: RateLimited, Message: "Too many searches.", RetryAfter: 1500 * time.Millisecond}
 
-	if got := ToPublic(err).RetryAfterSeconds; got != 2 {
+	if got := ToPublic(err, "en").RetryAfterSeconds; got != 2 {
 		t.Errorf("RetryAfterSeconds = %d, want 2", got)
 	}
-	if got := ToPublic(New(RateLimited, "Too many searches.", nil)).RetryAfterSeconds; got != 0 {
+	if got := ToPublic(New(RateLimited, "Too many searches.", nil), "en").RetryAfterSeconds; got != 0 {
 		t.Errorf("RetryAfterSeconds without RetryAfter = %d, want 0", got)
 	}
 }
@@ -32,13 +32,13 @@ func TestToPublicRoundsRetryAfterUp(t *testing.T) {
 func TestToPublicFindsWrappedError(t *testing.T) {
 	err := fmt.Errorf("load status: %w", New(Unavailable, "Database is not available.", nil))
 
-	if got := ToPublic(err).Code; got != Unavailable {
+	if got := ToPublic(err, "en").Code; got != Unavailable {
 		t.Errorf("Code = %q, want %q", got, Unavailable)
 	}
 }
 
 func TestToPublicHidesUnknownErrors(t *testing.T) {
-	got := ToPublic(errors.New("sql: no such table: images"))
+	got := ToPublic(errors.New("sql: no such table: images"), "en")
 
 	if got.Code != Internal {
 		t.Errorf("Code = %q, want %q", got.Code, Internal)
@@ -57,5 +57,15 @@ func TestErrorKeepsCauseForLogs(t *testing.T) {
 	}
 	if !strings.Contains(err.Error(), "disk full") {
 		t.Errorf("Error() = %q, want it to include the cause", err.Error())
+	}
+}
+
+func TestNewfFormatsTheMessage(t *testing.T) {
+	err := Newf(InvalidInput, nil, "Use at most %d characters.", 100)
+	if got := ToPublic(err, "en").Message; got != "Use at most 100 characters." {
+		t.Errorf("message = %q", got)
+	}
+	if got := err.Error(); got != "invalid_input: Use at most 100 characters." {
+		t.Errorf("Error() = %q", got)
 	}
 }

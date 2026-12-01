@@ -2,6 +2,7 @@ import {useEffect, useRef, useState} from 'react';
 import {ImageTags as LoadImageTags} from '../../wailsjs/go/main/App';
 import {images} from '../../wailsjs/go/models';
 import {isTagHidden} from '../lib/tags';
+import {useI18n} from './LanguageProvider';
 
 interface Props {
     image: images.Image;
@@ -16,6 +17,7 @@ const loadDelay = 400;
 // ImageTags lists the tags of a previewed image. Clicking a tag hides
 // images with it from future searches, or shows them again.
 export function ImageTags({image, hidden, onToggle}: Props) {
+    const {t} = useI18n();
     const key = `${image.provider}:${image.providerId}`;
     // Loaded tags by image, kept while the preview is open.
     const cache = useRef(new Map<string, string[]>());
@@ -47,11 +49,11 @@ export function ImageTags({image, hidden, onToggle}: Props) {
 
     const list = tags?.key === key ? tags.list : null;
     return (
-        <section className="image-tags" aria-label="Tags">
-            <h3>Tags</h3>
-            {list === null && failed !== key && <p className="muted">Loading tags…</p>}
-            {list === null && failed === key && <p className="muted">Tags could not be loaded.</p>}
-            {list !== null && list.length === 0 && <p className="muted">This image has no tags.</p>}
+        <section className="image-tags" aria-label={t('tags.title')}>
+            <h3>{t('tags.title')}</h3>
+            {list === null && failed !== key && <p className="muted">{t('tags.loading')}</p>}
+            {list === null && failed === key && <p className="muted">{t('tags.notLoaded')}</p>}
+            {list !== null && list.length === 0 && <p className="muted">{t('tags.none')}</p>}
             {list !== null && list.length > 0 && (
                 <>
                     <div className="chips">
@@ -64,7 +66,7 @@ export function ImageTags({image, hidden, onToggle}: Props) {
                                     className={isHidden ? 'chip tag-hidden' : 'chip'}
                                     aria-pressed={isHidden}
                                     title={
-                                        isHidden ? `Show images tagged “${tag}” again` : `Hide images tagged “${tag}”`
+                                        isHidden ? t('tags.show', {tag}) : t('tags.hide', {tag})
                                     }
                                     onClick={() => onToggle(tag, !isHidden)}
                                 >
@@ -73,7 +75,7 @@ export function ImageTags({image, hidden, onToggle}: Props) {
                             );
                         })}
                     </div>
-                    <p className="muted small">Click a tag to hide images with it from new searches.</p>
+                    <p className="muted small">{t('tags.help')}</p>
                 </>
             )}
         </section>

@@ -2,6 +2,7 @@ import {KeyboardEvent, ReactNode, useEffect, useRef, useState} from 'react';
 import {BrowserOpenURL} from '../../wailsjs/runtime/runtime';
 import {images} from '../../wailsjs/go/models';
 import {formatFileSize, formatType, licenseLabel} from '../lib/images';
+import {useI18n} from './LanguageProvider';
 
 interface Props {
     image: images.Image;
@@ -20,6 +21,7 @@ interface Props {
 // The uncropped thumbnail appears immediately; the full image replaces it
 // once downloaded. The full file is only fetched when a preview is opened.
 export function PreviewDialog({image, fullUrl, providerName, actions, onClose, onPrevious, onNext}: Props) {
+    const {t, lang, goText} = useI18n();
     const full = fullUrl || image.downloadUrl;
     const dialog = useRef<HTMLDialogElement>(null);
     // Status is derived from which URL finished loading, so switching images
@@ -54,11 +56,11 @@ export function PreviewDialog({image, fullUrl, providerName, actions, onClose, o
         }
     }
 
-    const size = formatFileSize(image.fileSize);
+    const size = formatFileSize(image.fileSize, lang);
     const type = formatType(image.mimeType);
 
     return (
-        <dialog ref={dialog} className="preview" onClose={onClose} onKeyDown={onKeyDown} aria-label="Image preview">
+        <dialog ref={dialog} className="preview" onClose={onClose} onKeyDown={onKeyDown} aria-label={t('preview.title')}>
             <div className="preview-image">
                 {showPlaceholder && (
                     <img
@@ -73,29 +75,29 @@ export function PreviewDialog({image, fullUrl, providerName, actions, onClose, o
                     key={full}
                     className={status === 'loaded' ? 'preview-full loaded' : 'preview-full'}
                     src={full}
-                    alt={`Image from ${providerName}, ${image.width} by ${image.height}`}
+                    alt={t('preview.alt', {source: providerName, width: image.width, height: image.height})}
                     onLoad={() => setResult({url: full, ok: true})}
                     onError={() => setResult({url: full, ok: false})}
                 />
-                {status === 'loading' && <p className="preview-status">Loading full image…</p>}
-                {status === 'failed' && <p className="preview-status error">The full image could not be loaded.</p>}
+                {status === 'loading' && <p className="preview-status">{t('preview.loading')}</p>}
+                {status === 'failed' && <p className="preview-status error">{t('preview.failed')}</p>}
             </div>
 
             <aside className="preview-details">
                 <dl className="info">
-                    <dt>Size</dt>
+                    <dt>{t('preview.size')}</dt>
                     <dd>
                         {image.width} × {image.height}
                     </dd>
                     {(type || size) && (
                         <>
-                            <dt>File</dt>
+                            <dt>{t('preview.file')}</dt>
                             <dd>{[type, size].filter(Boolean).join(' · ')}</dd>
                         </>
                     )}
-                    <dt>Source</dt>
+                    <dt>{t('preview.source')}</dt>
                     <dd>{providerName}</dd>
-                    <dt>Author</dt>
+                    <dt>{t('preview.author')}</dt>
                     <dd>
                         {image.author.name ? (
                             image.author.url ? (
@@ -106,30 +108,30 @@ export function PreviewDialog({image, fullUrl, providerName, actions, onClose, o
                                 image.author.name
                             )
                         ) : image.author.credit ? (
-                            'See the author’s note below'
+                            t('preview.seeNote')
                         ) : (
-                            'Unknown'
+                            t('preview.unknown')
                         )}
                     </dd>
-                    <dt>License</dt>
+                    <dt>{t('preview.license')}</dt>
                     <dd>
                         {image.license.url ? (
                             <button type="button" className="link" onClick={() => BrowserOpenURL(image.license.url)}>
-                                {licenseLabel(image.license)}
+                                {licenseLabel(t, image.license)}
                             </button>
                         ) : (
-                            licenseLabel(image.license)
+                            licenseLabel(t, image.license)
                         )}
                     </dd>
                 </dl>
                 {image.author.credit && (
                     // Kept in full: it often holds the author's conditions of use.
                     <details className="credit">
-                        <summary>Author’s note</summary>
+                        <summary>{t('preview.note')}</summary>
                         <p>{image.author.credit}</p>
                     </details>
                 )}
-                {image.license.notice && <p className="notice">{image.license.notice}</p>}
+                {image.license.notice && <p className="notice">{goText(image.license.notice)}</p>}
 
                 {actions}
 
@@ -137,25 +139,25 @@ export function PreviewDialog({image, fullUrl, providerName, actions, onClose, o
                     {/* Images from the user's own folders have no page. */}
                     {image.pageUrl && (
                         <button type="button" className="btn secondary" onClick={() => BrowserOpenURL(image.pageUrl)}>
-                            Open on {providerName}
+                            {t('preview.openOn', {source: providerName})}
                         </button>
                     )}
                     {image.sourceUrl && (
                         <button type="button" className="btn secondary" onClick={() => BrowserOpenURL(image.sourceUrl)}>
-                            Original source
+                            {t('preview.originalSource')}
                         </button>
                     )}
                 </div>
 
                 <div className="preview-nav">
                     <button type="button" className="btn secondary" onClick={onPrevious} disabled={!onPrevious}>
-                        ← Previous
+                        ← {t('preview.previous')}
                     </button>
                     <button type="button" className="btn secondary" onClick={onNext} disabled={!onNext}>
-                        Next →
+                        {t('preview.next')} →
                     </button>
                     <button type="button" className="btn secondary" onClick={() => dialog.current?.close()}>
-                        Close
+                        {t('common.close')}
                     </button>
                 </div>
             </aside>

@@ -14,7 +14,7 @@ import (
 
 func TestFormatErrorSendsJSONText(t *testing.T) {
 	var logBuf bytes.Buffer
-	format := formatError(slog.New(slog.NewTextHandler(&logBuf, nil)))
+	format := formatError(slog.New(slog.NewTextHandler(&logBuf, nil)), func() string { return "en" })
 
 	cause := errors.New("gsettings: exit status 1")
 	out, ok := format(&apperr.Error{Code: apperr.RateLimited, Message: "Too many searches.", RetryAfter: 30 * time.Second, Err: cause}).(string)
@@ -38,7 +38,7 @@ func TestFormatErrorSendsJSONText(t *testing.T) {
 }
 
 func TestFormatErrorHidesUnexpectedErrors(t *testing.T) {
-	format := formatError(slog.New(slog.DiscardHandler))
+	format := formatError(slog.New(slog.DiscardHandler), func() string { return "en" })
 	out := format(errors.New("open /home/user/secret: permission denied")).(string)
 
 	if strings.Contains(out, "secret") || !strings.Contains(out, `"code":"internal"`) {

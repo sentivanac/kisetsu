@@ -41,6 +41,8 @@ import {CollectionPicker} from './CollectionPicker';
 import {DownloadButton} from './DownloadButton';
 import {Gallery} from './Gallery';
 import {PreviewDialog} from './PreviewDialog';
+import {useI18n} from './LanguageProvider';
+import type {Key} from '../lib/locales';
 
 const pageSize = 60;
 
@@ -56,6 +58,7 @@ interface Props {
 
 // LibraryView shows downloaded images from local files, by collection.
 export function LibraryView({active, sourceName}: Props) {
+    const {t, lang} = useI18n();
     const [items, setItems] = useState<main.LibraryItem[]>([]);
     const [hasMore, setHasMore] = useState(false);
     const [stats, setStats] = useState<main.LibraryStats | null>(null);
@@ -74,7 +77,7 @@ export function LibraryView({active, sourceName}: Props) {
     const [downloadSettings, setDownloadSettings] = useState<main.DownloadSettings | null>(null);
     // Errors from starting a download, and other notes, by entry ID.
     const [startErrors, setStartErrors] = useState<Record<number, BackendError>>({});
-    const [originalNotes, setOriginalNotes] = useState<Record<number, string>>({});
+    const [originalNotes, setOriginalNotes] = useState<Record<number, Key>>({});
     // Downloads started here that have not finished, by key; before is the
     // state of an earlier download of the same image.
     const pending = useRef(new Map<string, {id: number; before?: DownloadProgress}>());
@@ -111,7 +114,7 @@ export function LibraryView({active, sourceName}: Props) {
                 offset === 0
                     ? SyncFolder(id).then((r) => {
                           if (request !== latestRequest.current) return;
-                          setFolderNote(folderSyncLabel(r));
+                          setFolderNote(folderSyncLabel(t, r));
                           setFolders((list) => list.map((f) => (f.id === id ? r.folder : f)));
                       })
                     : Promise.resolve();
@@ -196,7 +199,7 @@ export function LibraryView({active, sourceName}: Props) {
             .then((startedKey) => {
                 if (startedKey !== '') return;
                 pending.current.delete(key);
-                setOriginalNotes((notes) => ({...notes, [id]: 'This file is already the original.'}));
+                setOriginalNotes((notes) => ({...notes, [id]: 'library.alreadyOriginal'}));
                 refreshItem(id);
             })
             .catch((err: unknown) => {
@@ -214,7 +217,7 @@ export function LibraryView({active, sourceName}: Props) {
             refreshCounts();
             if (showingFetched) dropItem(id);
             else {
-                setOriginalNotes((notes) => ({...notes, [id]: 'Replaced by the original.'}));
+                setOriginalNotes((notes) => ({...notes, [id]: 'library.replacedByOriginal'}));
                 refreshItem(id);
             }
         }
@@ -279,14 +282,14 @@ export function LibraryView({active, sourceName}: Props) {
     function fetchedChoices(item: main.LibraryItem) {
         if (!downloadSettings) return [];
         // An original: the stored file is all there is.
-        if (item.stored === 'original') return downloadChoices(item.image, null, 'original');
+        if (item.stored === 'original') return downloadChoices(t, item.image, null, 'original');
         const known = item.originalWidth > 0 && item.originalHeight > 0;
         const original = known ? {width: item.originalWidth, height: item.originalHeight} : null;
         const screen = {width: downloadSettings.screenWidth, height: downloadSettings.screenHeight};
         const copy = original
             ? screenCopySize(original, screen)
             : {width: item.image.width, height: item.image.height};
-        return downloadChoices(original, copy, downloadSettings.size as DownloadSize);
+        return downloadChoices(t, original, copy, downloadSettings.size as DownloadSize);
     }
 
     const selectedItem = selected === null ? null : items[selected];
@@ -307,22 +310,22 @@ export function LibraryView({active, sourceName}: Props) {
     return (
         <section className="library" aria-busy={loading}>
             <div className="library-header">
-                <h2>{showingFetched ? 'Fetched' : folder ? folder.name : current ? current.name : 'Library'}</h2>
+                <h2>{showingFetched ? t('collections.fetched') : folder ? folder.name : current ? current.name : t('tabs.library')}</h2>
                 {showingFetched
-                    ? fetchedStats && <p className="muted">{fetchedStatsLabel(fetchedStats)}</p>
+                    ? fetchedStats && <p className="muted">{fetchedStatsLabel(t, lang, fetchedStats)}</p>
                     : folder
                       ? <p className="muted">{folder.path}</p>
-                      : stats && <p className="muted">{libraryStatsLabel(stats)}</p>}
+                      : stats && <p className="muted">{libraryStatsLabel(t, lang, stats)}</p>}
                 {downloadSettings && !folder && (
                     <label className="download-size">
-                        Save downloads as
+                        {t('library.saveAs')}
                         <select
                             value={downloadSettings.size}
                             onChange={(e) => chooseDownloadSize(e.target.value)}
-                            title="Screen copy: reduced to cover your screen, not cropped. Images already in your library do not change."
+                            title={t('library.saveAsHelp')}
                         >
-                            <option value="original">Original</option>
-                            <option value="screen">Screen copy</option>
+                            <option value="original">{t('download.original')}</option>
+                            <option value="screen">{t('library.screenCopy')}</option>
                         </select>
                     </label>
                 )}
@@ -352,33 +355,32 @@ export function LibraryView({active, sourceName}: Props) {
 
             {error && (
                 <p className="error" role="alert">
-                    {describeError(error)}
+                    {describeError(t, error)}
                 </p>
             )}
             {showingFetched && (
                 <p className="muted small">
-                    Images fetched automatically from saved searches. They are kept to{' '}
-                    {fetchedStats ? formatFileSize(fetchedStats.maxBytes) : '200 MB'}, stored at your screen
-                    size; the oldest are removed when that is full. Download an image to keep it in your library.
+                    {t('library.fetchedHelp', {
+                        max: fetchedStats ? formatFileSize(fetchedStats.maxBytes, lang) : '200 MB',
+                    })}
                 </p>
             )}
             {folder && (
                 <p className={folder.missing ? 'notice error' : 'muted small'}>
                     {folder.missing
-                        ? 'This folder is not available now (a drive that is not connected?). Its images come back when it is.'
-                        : (folderNote ?? 'Reading the folder…') +
-                          ' Kisetsu uses the images where they are and never changes or deletes them.'}
+                        ? t('folders.unavailable')
+                        : `${folderNote ?? t('folders.readingNote')} ${t('folders.untouched')}`}
                 </p>
             )}
             {!loading && items.length === 0 && stats !== null && !folder?.missing && (
                 <p className="muted">
                     {folder
-                        ? 'No images in this folder yet. Kisetsu shows JPEG, PNG and WebP files, subfolders included.'
+                        ? t('folders.empty')
                         : showingFetched
-                        ? 'No fetched images yet. Choose a saved search as the rotation source in the Wallpaper tab.'
+                        ? t('library.fetchedEmpty')
                         : stats.images === 0
-                          ? 'Your library is empty. Open an image in Search and choose Download.'
-                          : 'This collection is empty. Open an image and tick the collection to add it.'}
+                          ? t('library.empty')
+                          : t('library.collectionEmpty')}
                 </p>
             )}
 
@@ -392,7 +394,7 @@ export function LibraryView({active, sourceName}: Props) {
                         onClick={() => load(collection, items.length)}
                         disabled={loading}
                     >
-                        {loading ? 'Loading…' : 'Load more'}
+                        {loading ? t('search.loading') : t('search.loadMore')}
                     </button>
                 </div>
             )}
@@ -427,6 +429,7 @@ export function LibraryView({active, sourceName}: Props) {
                                                 inLibrary={false}
                                                 startError={startErrors[selectedItem.id]}
                                                 choices={downloadChoices(
+                                                    t,
                                                     selectedItem.originalWidth > 0
                                                         ? {
                                                               width: selectedItem.originalWidth,
@@ -436,7 +439,7 @@ export function LibraryView({active, sourceName}: Props) {
                                                     null,
                                                     'original',
                                                 )}
-                                                idleLabel="Get original"
+                                                idleLabel={t('library.getOriginal')}
                                                 onDownload={(size) => startDownload(selectedItem, size)}
                                                 onCancel={() => {
                                                     CancelDownload(imageKey(selectedItem.image)).catch(() => {});
@@ -444,14 +447,14 @@ export function LibraryView({active, sourceName}: Props) {
                                             />
                                             <p className="muted small">
                                                 {selectedItem.stored === 'reduced'
-                                                    ? 'This is a screen copy: reduced to cover your screen, not cropped.'
-                                                    : 'It is not known yet whether this file is the original.'}
+                                                    ? t('library.isScreenCopy')
+                                                    : t('library.originalUnknown')}
                                             </p>
                                         </div>
                                     )}
                                     {originalNotes[selectedItem.id] && (
                                         <p className="notice" role="status">
-                                            {originalNotes[selectedItem.id]}
+                                            {t(originalNotes[selectedItem.id])}
                                         </p>
                                     )}
                                     <CollectionPicker
@@ -524,25 +527,26 @@ function LibraryActions({
     onHiddenChange,
     onDelete,
 }: ActionsProps) {
+    const {t, lang} = useI18n();
     const [confirming, setConfirming] = useState(false);
     const [settingWallpaper, setSettingWallpaper] = useState(false);
     const [wallpaperResult, setWallpaperResult] = useState<{ok: boolean; message: string} | null>(null);
-    const added = formatAddedDate(addedAt);
+    const added = formatAddedDate(addedAt, lang);
 
     function setAsWallpaper() {
         setSettingWallpaper(true);
         setWallpaperResult(null);
         SetWallpaper(imageID)
             .then((r) => setWallpaperResult({ok: true, message: r.message}))
-            .catch((err: unknown) => setWallpaperResult({ok: false, message: describeError(toBackendError(err))}))
+            .catch((err: unknown) => setWallpaperResult({ok: false, message: describeError(t, toBackendError(err))}))
             .finally(() => setSettingWallpaper(false));
     }
 
     return (
         <div className="library-actions">
-            {added && <p className="muted">Added {added}</p>}
+            {added && <p className="muted">{t('library.added', {date: added})}</p>}
             <button type="button" className="btn" onClick={setAsWallpaper} disabled={settingWallpaper}>
-                {settingWallpaper ? 'Setting wallpaper…' : 'Set as wallpaper'}
+                {settingWallpaper ? t('library.settingWallpaper') : t('library.setWallpaper')}
             </button>
             <button
                 type="button"
@@ -553,11 +557,11 @@ function LibraryActions({
                     (favorite ? RemoveFromFavorites(imageID) : AddToFavorites(imageID))
                         .then(() => onFavoriteChange(!favorite))
                         .catch((err: unknown) =>
-                            setWallpaperResult({ok: false, message: describeError(toBackendError(err))}),
+                            setWallpaperResult({ok: false, message: describeError(t, toBackendError(err))}),
                         );
                 }}
             >
-                <span aria-hidden="true">{favorite ? '♥' : '♡'}</span> {favorite ? 'In favorites' : 'Add to favorites'}
+                <span aria-hidden="true">{favorite ? '♥' : '♡'}</span> {favorite ? t('library.inFavorites') : t('library.addFavorite')}
             </button>
             <button
                 type="button"
@@ -567,33 +571,33 @@ function LibraryActions({
                     (hidden ? ShowImageAgain(imageID) : HideImage(imageID))
                         .then(() => onHiddenChange(!hidden))
                         .catch((err: unknown) =>
-                            setWallpaperResult({ok: false, message: describeError(toBackendError(err))}),
+                            setWallpaperResult({ok: false, message: describeError(t, toBackendError(err))}),
                         );
                 }}
             >
-                {hidden ? 'Show in rotation again' : "Don't show again"}
+                {hidden ? t('library.showAgain') : t('library.hide')}
             </button>
-            {hidden && <p className="muted small">Rotation and Previous skip this image.</p>}
+            {hidden && <p className="muted small">{t('library.hiddenHelp')}</p>}
             {wallpaperResult && (
                 <p className={wallpaperResult.ok ? 'notice' : 'notice error'} role={wallpaperResult.ok ? 'status' : 'alert'}>
                     {wallpaperResult.message}
                 </p>
             )}
             {!onDelete ? null : confirming ? (
-                <div className="confirm" role="group" aria-label="Confirm deletion">
-                    <p>Delete this image and its file from your library? This cannot be undone.</p>
+                <div className="confirm" role="group" aria-label={t('common.confirmDelete')}>
+                    <p>{t('library.deleteQuestion')}</p>
                     <div className="download-row">
                         <button type="button" className="btn danger" onClick={onDelete}>
-                            Delete permanently
+                            {t('library.deletePermanently')}
                         </button>
                         <button type="button" className="btn secondary" onClick={() => setConfirming(false)} autoFocus>
-                            Keep
+                            {t('common.keep')}
                         </button>
                     </div>
                 </div>
             ) : (
                 <button type="button" className="btn secondary" onClick={() => setConfirming(true)}>
-                    Delete…
+                    {t('library.deleteAsk')}
                 </button>
             )}
         </div>

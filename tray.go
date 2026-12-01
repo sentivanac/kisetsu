@@ -8,10 +8,12 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
+	"sync"
 	"time"
 
 	"fyne.io/systray"
 
+	"github.com/sentivanac/kisetsu/internal/i18n"
 	"github.com/sentivanac/kisetsu/internal/rotation"
 )
 
@@ -61,8 +63,11 @@ type trayActions struct {
 	setRotating  func(ctx context.Context, on bool) error
 	// update returns the newer version that is available, or "".
 	update func(ctx context.Context) (string, error)
-	open   func() error
-	about  func() error
+	// language returns the language of the menu; it follows a change in
+	// the window within traySync.
+	language func() string
+	open     func() error
+	about    func() error
 }
 
 // runTray shows the icon and its menu until ctx ends or the user chooses
@@ -78,40 +83,77 @@ func runTray(ctx context.Context, log *slog.Logger, iconDir string, act trayActi
 		setTrayIconOnReady()
 		systray.SetTitle("Kisetsu")
 		systray.SetTooltip("Kisetsu")
-		previous := systray.AddMenuItem("Previous wallpaper", "Go back to the wallpaper before this one")
-		next := systray.AddMenuItem("Next wallpaper", "Change the wallpaper now")
+		// The items get their texts from label, in the menu's language.
+		previous := systray.AddMenuItem("", "")
+		next := systray.AddMenuItem("", "")
+		systray.AddSeparator()
+		favorite := systray.AddMenuItem("", "")
+		hide := systray.AddMenuItem("", "")
+		systray.AddSeparator()
+		rotate := systray.AddMenuItemCheckbox("", "", false)
+		systray.AddSeparator()
+		open := systray.AddMenuItem("", "")
+		update := systray.AddMenuItem("", "")
+		update.Hide()
+		about := systray.AddMenuItem("", "")
+		systray.AddSeparator()
+		quitItem := systray.AddMenuItem("", "")
+
+		// mu guards what label reads; showFetching calls it from the
+		// rotation's goroutine.
+		var mu sync.Mutex
+		lang, waiting, shownUpdate := "", false, ""
+		label := func() {
+			trayText := func(msg string, args ...any) string { return i18n.T(lang, msg, args...) }
+			previous.SetTitle(trayText("Previous wallpaper"))
+			previous.SetTooltip(trayText("Go back to the wallpaper before this one"))
+			if waiting {
+				next.SetTitle(trayText("Fetching new images…"))
+			} else {
+				next.SetTitle(trayText("Next wallpaper"))
+			}
+			next.SetTooltip(trayText("Change the wallpaper now"))
+			favorite.SetTitle(trayText("Add to favorites"))
+			favorite.SetTooltip(trayText("Add this wallpaper to the Favorites collection"))
+			hide.SetTitle(trayText("Don't show again"))
+			hide.SetTooltip(trayText("Never show this wallpaper again, and change to the next"))
+			rotate.SetTitle(trayText("Change automatically"))
+			rotate.SetTooltip(trayText("Turn automatic rotation on or off"))
+			open.SetTitle(trayText("Open Kisetsu"))
+			open.SetTooltip(trayText("Open the Kisetsu window"))
+			update.SetTitle(trayText("Version %s is available…", shownUpdate))
+			update.SetTooltip(trayText("Open About Kisetsu, which links to the new version"))
+			about.SetTitle(trayText("About Kisetsu"))
+			about.SetTooltip(trayText("Version, author and licenses"))
+			quitItem.SetTitle(trayText("Quit"))
+			quitItem.SetTooltip(trayText("Close Kisetsu and stop changing the wallpaper until you open it or log in again"))
+		}
 		if act.showFetching != nil {
-			act.showFetching(func(waiting bool) {
-				if waiting {
-					next.SetTitle("Fetching new images…")
-				} else {
-					next.SetTitle("Next wallpaper")
-				}
+			act.showFetching(func(w bool) {
+				mu.Lock()
+				defer mu.Unlock()
+				waiting = w
+				label()
 			})
 		}
-		systray.AddSeparator()
-		favorite := systray.AddMenuItem("Add to favorites", "Add this wallpaper to the Favorites collection")
-		hide := systray.AddMenuItem("Don't show again", "Never show this wallpaper again, and change to the next")
-		systray.AddSeparator()
-		rotate := systray.AddMenuItemCheckbox("Change automatically", "Turn automatic rotation on or off", false)
-		systray.AddSeparator()
-		open := systray.AddMenuItem("Open Kisetsu", "Open the Kisetsu window")
-		update := systray.AddMenuItem("New version", "Open About Kisetsu, which links to the new version")
-		update.Hide()
-		about := systray.AddMenuItem("About Kisetsu", "Version, author and licenses")
-		systray.AddSeparator()
-		quitItem := systray.AddMenuItem("Quit", "Close Kisetsu and stop changing the wallpaper until you open it or log in again")
 
-		shownUpdate := ""
-		sync := func() {
+		refresh := func() {
+			mu.Lock()
+			defer mu.Unlock()
+			relabel := false
+			if l := act.language(); l != lang {
+				lang, relabel = l, true
+			}
 			if v, err := act.update(ctx); err == nil && v != shownUpdate {
-				shownUpdate = v
+				shownUpdate, relabel = v, true
 				if v == "" {
 					update.Hide()
 				} else {
-					update.SetTitle("Version " + v + " is available…")
 					update.Show()
 				}
+			}
+			if relabel {
+				label()
 			}
 			on, err := act.rotating(ctx)
 			if err != nil {
@@ -123,7 +165,7 @@ func runTray(ctx context.Context, log *slog.Logger, iconDir string, act trayActi
 				rotate.Uncheck()
 			}
 		}
-		sync()
+		refresh()
 
 		go func() {
 			ticker := time.NewTicker(traySync)
@@ -134,7 +176,7 @@ func runTray(ctx context.Context, log *slog.Logger, iconDir string, act trayActi
 					systray.Quit()
 					return
 				case <-ticker.C:
-					sync()
+					refresh()
 				case <-next.ClickedCh:
 					next.Disable()
 					go func() {
@@ -168,7 +210,7 @@ func runTray(ctx context.Context, log *slog.Logger, iconDir string, act trayActi
 					if err := act.setRotating(ctx, !rotate.Checked()); err != nil {
 						log.Warn("rotation not changed from the tray", "err", err)
 					}
-					sync()
+					refresh()
 				case <-open.ClickedCh:
 					if err := act.open(); err != nil {
 						log.Warn("window not opened from the tray", "err", err)

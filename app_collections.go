@@ -2,7 +2,6 @@ package main
 
 import (
 	"errors"
-	"fmt"
 
 	"github.com/sentivanac/kisetsu/internal/apperr"
 	"github.com/sentivanac/kisetsu/internal/library"
@@ -103,8 +102,8 @@ func collectionError(err error, fallback string) error {
 	case errors.Is(err, library.ErrCollectionExists):
 		return apperr.New(apperr.InvalidInput, "A collection with this name already exists.", err)
 	case errors.Is(err, library.ErrInvalidName):
-		return apperr.New(apperr.InvalidInput,
-			fmt.Sprintf("Collection names must be 1 to %d characters long.", library.MaxCollectionName), err)
+		return apperr.Newf(apperr.InvalidInput, err,
+			"Collection names must be 1 to %d characters long.", library.MaxCollectionName)
 	case errors.Is(err, library.ErrNotFound):
 		return apperr.New(apperr.InvalidInput, "This collection or image no longer exists.", err)
 	}

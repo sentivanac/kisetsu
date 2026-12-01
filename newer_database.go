@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"fmt"
 	"html"
 	"io"
 	"net/http"
@@ -19,6 +20,7 @@ import (
 
 	"github.com/sentivanac/kisetsu/internal/appinfo"
 	"github.com/sentivanac/kisetsu/internal/config"
+	"github.com/sentivanac/kisetsu/internal/i18n"
 )
 
 // releasesURL is where every version can be downloaded.
@@ -28,7 +30,9 @@ const releasesURL = appinfo.ProjectURL + "/releases"
 // a newer Kisetsu and how to get it. It is shown instead of the main
 // window, without the library, which is left as it is.
 func showNewerDatabase() error {
-	page := newerDatabasePage(goruntime.GOOS, appinfo.Version)
+	// The library cannot be read, so neither can the language chosen in
+	// it: the system's is used.
+	page := newerDatabasePage(goruntime.GOOS, i18n.Resolve("", systemLanguage()), appinfo.Version)
 	gpuPolicy, _ := parseGPUPolicy(os.Getenv(gpuPolicyEnv))
 	win := &windows.Options{}
 	if paths, err := config.DefaultPaths(); err == nil {
@@ -66,16 +70,30 @@ func showNewerDatabase() error {
 // newerDatabasePage is the window's page. Its buttons use Wails' runtime,
 // which the page loads itself (Wails adds it only to pages from Assets);
 // the text says the same without them.
-func newerDatabasePage(goos, version string) string {
-	how := `Download the newest version from the releases page:`
-	if goos == "linux" {
-		how = `If you added Kisetsu's APT repository, update it with your
-system's updates or with <code>sudo apt update &amp;&amp; sudo apt upgrade</code>.
-Otherwise download the newest version from the releases page:`
+func newerDatabasePage(goos, lang, version string) string {
+	// pageText is a message in lang as HTML, with HTML args.
+	pageText := func(msg string, args ...any) string {
+		return fmt.Sprintf(html.EscapeString(i18n.T(lang, msg)), args...)
 	}
-	r := strings.NewReplacer("{version}", html.EscapeString(version), "{how}", how, "{url}", releasesURL)
+	how := pageText("Download the newest version from the releases page:")
+	if goos == "linux" {
+		how = pageText("If you added Kisetsu's APT repository, update it with your system's updates or with %s. "+
+			"Otherwise download the newest version from the releases page:",
+			"<code>sudo apt update &amp;&amp; sudo apt upgrade</code>")
+	}
+	r := strings.NewReplacer(
+		"{lang}", html.EscapeString(lang),
+		"{title}", pageText("Your library is from a newer Kisetsu"),
+		"{why}", pageText("It was last opened by a newer version of Kisetsu, which changed its database. "+
+			"This version (%s) cannot read it, so it did not open it and changed nothing.", html.EscapeString(version)),
+		"{how}", how,
+		"{kept}", pageText("Your images, collections and settings are all there and come back with the newer version."),
+		"{close}", pageText("Close"),
+		"{open}", pageText("Open the releases page"),
+		"{url}", releasesURL,
+	)
 	return r.Replace(`<!doctype html>
-<html lang="en">
+<html lang="{lang}">
 <head>
 <meta charset="utf-8">
 <title>Kisetsu</title>
@@ -97,16 +115,13 @@ Otherwise download the newest version from the releases page:`
 </style>
 </head>
 <body>
-<h1>Your library is from a newer Kisetsu</h1>
-<p>It was last opened by a newer version of Kisetsu, which changed its
-database. This version ({version}) cannot read it, so it did not open it
-and changed nothing.</p>
+<h1>{title}</h1>
+<p>{why}</p>
 <p>{how}<br><span class="url">{url}</span></p>
-<p class="muted">Your images, collections and settings are all there and
-come back with the newer version.</p>
+<p class="muted">{kept}</p>
 <div class="buttons">
-  <button onclick="window.runtime.Quit()">Close</button>
-  <button class="primary" onclick="window.runtime.BrowserOpenURL('{url}')">Open the releases page</button>
+  <button onclick="window.runtime.Quit()">{close}</button>
+  <button class="primary" onclick="window.runtime.BrowserOpenURL('{url}')">{open}</button>
 </div>
 </body>
 </html>

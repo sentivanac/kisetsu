@@ -78,6 +78,10 @@ export function GetHiddenTags() {
   return window['go']['main']['App']['GetHiddenTags']();
 }
 
+export function GetLanguage() {
+  return window['go']['main']['App']['GetLanguage']();
+}
+
 export function GetLibraryItem(arg1) {
   return window['go']['main']['App']['GetLibraryItem'](arg1);
 }
@@ -224,6 +228,10 @@ export function SaveWallpaperText(arg1) {
 
 export function SearchSources(arg1, arg2) {
   return window['go']['main']['App']['SearchSources'](arg1, arg2);
+}
+
+export function SetLanguage(arg1) {
+  return window['go']['main']['App']['SetLanguage'](arg1);
 }
 
 export function SetShowInTray(arg1) {
