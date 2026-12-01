@@ -80,6 +80,10 @@ func SchemaVersion(ctx context.Context, db *sql.DB) (int, error) {
 	return v, nil
 }
 
+// ErrNewerDatabase means the database was changed by a newer Kisetsu,
+// for example after going back to an older version.
+var ErrNewerDatabase = errors.New("the library was last opened by a newer version of Kisetsu, which changed its database; this version cannot read it")
+
 // Migrate applies pending migrations in order and returns how many were
 // applied. Each migration and its version bump run in one transaction,
 // so a failed migration leaves the database at the previous version.
@@ -93,7 +97,7 @@ func Migrate(ctx context.Context, db *sql.DB, migrations []Migration) (int, erro
 		return 0, err
 	}
 	if latest := len(migrations); current > latest {
-		return 0, fmt.Errorf("database schema version %d is newer than this version of Kisetsu supports (%d)", current, latest)
+		return 0, fmt.Errorf("%w (schema version %d, this version knows up to %d)", ErrNewerDatabase, current, latest)
 	}
 
 	applied := 0

@@ -17,6 +17,7 @@ import (
 
 	"github.com/sentivanac/kisetsu/internal/appinfo"
 	"github.com/sentivanac/kisetsu/internal/autostart"
+	"github.com/sentivanac/kisetsu/internal/database"
 	"github.com/sentivanac/kisetsu/internal/downloads"
 	"github.com/sentivanac/kisetsu/internal/fetched"
 	"github.com/sentivanac/kisetsu/internal/filelock"
@@ -64,6 +65,12 @@ func run(showAbout, closing bool) error {
 	}
 	defer cleanup()
 	c, err := openCore(context.Background(), "app", os.Stderr)
+	if errors.Is(err, database.ErrNewerDatabase) && !closing {
+		// Explained in a window: started from the menu, nothing else
+		// would show why Kisetsu does not open.
+		fmt.Fprintln(os.Stderr, "kisetsu:", err)
+		return showNewerDatabase()
+	}
 	if err != nil {
 		return err
 	}

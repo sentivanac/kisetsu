@@ -3,6 +3,7 @@ package database
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"fmt"
 	"path/filepath"
 	"strings"
@@ -148,8 +149,8 @@ func TestMigrateRejectsNewerDatabase(t *testing.T) {
 	}
 
 	migrations := []Migration{{Version: 1, Name: "a", SQL: "CREATE TABLE a (id INTEGER);"}}
-	if _, err := Migrate(ctx, db, migrations); err == nil {
-		t.Fatal("expected an error for a newer database")
+	if _, err := Migrate(ctx, db, migrations); !errors.Is(err, ErrNewerDatabase) {
+		t.Fatalf("got %v, want ErrNewerDatabase", err)
 	}
 	if v, _ := SchemaVersion(ctx, db); v != 5 {
 		t.Errorf("schema version changed to %d", v)

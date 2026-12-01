@@ -32,6 +32,10 @@ users' databases automatically without losing data.
      unchanged.
    - A database with a newer schema than the binary knows is refused, not
      modified, so downgrading Kisetsu cannot damage data.
+     Since 0.11.0 the window then says so in a small window of its own
+     (the library belongs to a newer Kisetsu, nothing was changed, how to
+     install the newest version), instead of not opening at all with the
+     reason only in the log. Commands print the same reason.
 4. **No tables yet.** The first tables arrive with the first features that
    use them (Phase 2), so the schema is never designed ahead of real needs.
    (The first one, `settings`, arrived in migration 0001; see ADR 0009.)
