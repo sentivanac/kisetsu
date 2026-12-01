@@ -4,6 +4,19 @@ All notable changes to Kisetsu are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions
 follow [Semantic Versioning](https://semver.org/).
 
+## [0.12.0] - Unreleased
+
+### Languages
+- Kisetsu speaks **Serbian** (Latin script) as well as English: the
+  window, the tray menu, the date of the clock on the wallpaper and the
+  messages. It follows your system's language; **Language** in About
+  Kisetsu chooses another one, and the change applies at once.
+- A Favorites collection made while Kisetsu speaks Serbian is named
+  "Omiljene"; an existing Favorites collection stays as it is.
+
+### Fixed
+- Deleting a collection with one image said "Its 1 image stay".
+
 ## [0.11.0] - 2026-12-01
 
 ### On the wallpaper

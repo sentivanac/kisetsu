@@ -26,6 +26,20 @@ Kisetsu.
   If your change makes one, add a short ADR, or open an issue first to
   discuss it.
 - User-visible changes get a line in [CHANGELOG.md](CHANGELOG.md).
+- Text the user sees is translated in the same change (ADR 0059): the
+  window's in `frontend/src/lib/locales/` (`en.ts` defines the keys),
+  Go's in `internal/i18n/serbian.go`, keyed by the English message.
+  `make check` fails when a translation is missing.
+
+## Translations
+
+A new language needs a catalog for the window
+(`frontend/src/lib/locales/`, listed in `index.ts`), one for Go
+(`internal/i18n/`, listed in `catalogs` and `Supported`) and its name in
+`languageNames` (`frontend/src/lib/i18n.ts`). The tests list every
+message still missing. Plural forms follow
+`Intl.PluralRules`. A language whose letters the Go fonts lack, such as
+Japanese, also needs a font for the text on the wallpaper.
 
 ## Image sources
 
