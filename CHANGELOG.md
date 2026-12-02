@@ -4,7 +4,7 @@ All notable changes to Kisetsu are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions
 follow [Semantic Versioning](https://semver.org/).
 
-## [0.13.0] - Unreleased
+## [0.13.0] - 2026-12-02
 
 ### The seasons
 - Kisetsu knows the **24 seasons of the old Japanese calendar**
