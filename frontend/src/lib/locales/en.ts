@@ -28,7 +28,7 @@ export const en = {
     'about.credits': 'Credits',
     'about.creditsImages':
         'Images from Wallhaven, Wikimedia Commons and Openverse belong to their authors; each image shows its author and license. Kisetsu uses Openverse but is not endorsed by it.',
-    'about.creditsFonts': 'Text on the wallpaper uses the Go fonts (BSD license).',
+    'about.creditsFonts': 'Text on the wallpaper uses the Go fonts (BSD license) and, for the kanji of the seasons, Noto Sans JP (SIL Open Font License).',
     'about.creditsBuiltWith': 'Kisetsu is built with Wails, React and other open-source software.',
     'about.thirdPartyLicenses': 'Third-party licenses',
     'about.licensesNotRead': 'The list of licenses could not be read.',
@@ -356,6 +356,15 @@ export const en = {
     'wallpaper.agentOutdated': 'The background process starts a different copy of Kisetsu than this one (it was moved or rebuilt).',
     'wallpaper.useThisCopy': 'Use this copy',
     'wallpaper.varietyRunning': 'Variety is running and changes the wallpaper too. To let Kisetsu rotate, turn off Variety’s automatic change (Variety preferences → “Change wallpaper every…”), or quit Variety.',
+
+    'season.help': 'The 24 seasons of the old Japanese calendar, each about 15 days long',
+    'season.dates': '{dates} · season {index} of {count}',
+    'season.next': 'next: {kanji} {name}, {date}',
+    'season.group': 'The season',
+    'season.source': 'Images for the season (Japanese calendar)',
+    'season.sourceHelp': '{images} for this season so far, searched on Wallhaven for “{search}”: landscapes only, without people. When fewer than 3 are left unshown, Kisetsu downloads new ones; when the season changes, it searches for the next one.',
+    'season.show': 'Show the season of the Japanese calendar',
+    'season.kanji': 'With kanji',
 } satisfies Record<string, Message>;
 
 export type Key = keyof typeof en;

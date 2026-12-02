@@ -35,6 +35,20 @@ func (s Size) clockShare() (float64, bool) {
 	return 0, false
 }
 
+// seasonShare is the season's font size as a share of the screen
+// height: 24, 32 or 43 px at 1080 px.
+func (s Size) seasonShare() (float64, bool) {
+	switch s {
+	case Small:
+		return 0.022, true
+	case Medium:
+		return 0.03, true
+	case Large:
+		return 0.04, true
+	}
+	return 0, false
+}
+
 // textFileShare is the text file's font size as a share of the screen
 // height: 18, 24 or 32 px at 1080 px.
 func (s Size) textFileShare() (float64, bool) {
@@ -170,6 +184,13 @@ type Settings struct {
 	TextFileCorner overlay.Corner `json:"textFileCorner"`
 	TextFileSize   Size           `json:"textFileSize"`
 
+	// Season shows the season of the old Japanese calendar, such as
+	// "小雪 Mali sneg", with its kanji when SeasonKanji (ADR 0060).
+	Season       bool           `json:"season"`
+	SeasonCorner overlay.Corner `json:"seasonCorner"`
+	SeasonSize   Size           `json:"seasonSize"`
+	SeasonKanji  bool           `json:"seasonKanji"`
+
 	// Effects change the whole image (ADR 0050).
 	Darken   Level `json:"darken"`
 	Blur     Level `json:"blur"`
@@ -192,12 +213,16 @@ var DefaultSettings = Settings{
 	ClockSize:      Medium,
 	TextFileCorner: overlay.TopRight,
 	TextFileSize:   Medium,
-	Darken:         LevelOff,
-	Blur:           LevelOff,
-	Tone:           ToneOriginal,
-	Style:          StyleNone,
-	StyleSize:      Medium,
-	StyleMix:       100,
+	// Under the clock, in its corner.
+	SeasonCorner: overlay.BottomRight,
+	SeasonSize:   Medium,
+	SeasonKanji:  true,
+	Darken:       LevelOff,
+	Blur:         LevelOff,
+	Tone:         ToneOriginal,
+	Style:        StyleNone,
+	StyleSize:    Medium,
+	StyleMix:     100,
 }
 
 // Any reports whether anything is drawn: text or an effect.
@@ -206,9 +231,9 @@ func (s Settings) Any() bool {
 }
 
 // Live reports whether anything is drawn that the agent keeps up to date:
-// the clock or the text file.
+// the clock, the text file or the season.
 func (s Settings) Live() bool {
-	return s.Clock || s.TextFile
+	return s.Clock || s.TextFile || s.Season
 }
 
 // effects returns the effects to apply to the image at path.
@@ -236,6 +261,12 @@ func (s Settings) Validate() error {
 	}
 	if !s.TextFileCorner.Valid() {
 		errs = append(errs, fmt.Errorf("unknown corner %q", s.TextFileCorner))
+	}
+	if !s.SeasonCorner.Valid() {
+		errs = append(errs, fmt.Errorf("unknown corner %q", s.SeasonCorner))
+	}
+	if _, ok := s.SeasonSize.seasonShare(); !ok {
+		errs = append(errs, fmt.Errorf("unknown season size %q", s.SeasonSize))
 	}
 	if s.TextFile && !filepath.IsAbs(s.TextFilePath) {
 		errs = append(errs, fmt.Errorf("text file %q is not an absolute path", s.TextFilePath))

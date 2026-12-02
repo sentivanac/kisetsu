@@ -29,8 +29,10 @@ type RotationSettings struct {
 	// SavedSearchID rotates the images fetched for a saved search.
 	SavedSearchID int64 `json:"savedSearchId"`
 	// FolderID rotates the images of a local folder.
-	FolderID int64  `json:"folderId"`
-	Order    string `json:"order"`
+	FolderID int64 `json:"folderId"`
+	// Season rotates images fetched for the season (ADR 0060).
+	Season bool   `json:"season"`
+	Order  string `json:"order"`
 }
 
 // AgentState describes the background agent for the frontend.
@@ -78,10 +80,15 @@ func (a *App) GetRotation() (state RotationState, err error) {
 	}
 	state.Settings = RotationSettings{
 		Enabled: cfg.Enabled, Interval: string(cfg.Interval), CollectionID: cfg.CollectionID,
-		SavedSearchID: cfg.SavedSearchID, FolderID: cfg.FolderID, Order: string(cfg.Order),
+		SavedSearchID: cfg.SavedSearchID, FolderID: cfg.FolderID, Season: cfg.Season, Order: string(cfg.Order),
 	}
 	var ids []int64
 	switch {
+	case cfg.Season:
+		var id int64
+		if id, err = a.seasonSearchID(); err == nil {
+			ids, err = a.library.SavedSearchIDs(a.ctx, id)
+		}
 	case cfg.FolderID != 0:
 		ids, err = a.library.FolderIDs(a.ctx, cfg.FolderID)
 	case cfg.SavedSearchID != 0:
@@ -147,6 +154,7 @@ func (a *App) SaveRotation(s RotationSettings) (state RotationState, err error) 
 		CollectionID:  s.CollectionID,
 		SavedSearchID: s.SavedSearchID,
 		FolderID:      s.FolderID,
+		Season:        s.Season,
 		Order:         rotation.Order(s.Order),
 	}
 	if err := cfg.Validate(); err != nil {

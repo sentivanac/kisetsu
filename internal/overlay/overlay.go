@@ -8,11 +8,14 @@
 // the chosen corner whatever option the desktop uses.
 //
 // The text uses the Go fonts (BSD licensed, part of golang.org/x/image),
-// which cover Latin, Greek and Cyrillic; Drawable tells whether a text can
-// be drawn without missing glyphs.
+// which cover Latin, Greek and Cyrillic, and a few kanji from Noto Sans
+// JP (SIL Open Font License): those of the names of the seasons
+// (internal/seasons, ADR 0060). Drawable tells whether a text can be
+// drawn without missing glyphs.
 package overlay
 
 import (
+	_ "embed"
 	"fmt"
 	"image"
 	"image/color"
@@ -258,21 +261,37 @@ func Encode(w io.Writer, img image.Image) error {
 	return jpeg.Encode(w, img, &jpeg.Options{Quality: jpegQuality})
 }
 
+// kanjiTTF is Noto Sans JP cut down to the kanji of the seasons' names,
+// made with pyftsubset (fonts/LICENSE-NotoSansJP.txt).
+//
+//go:embed fonts/NotoSansJP-Seasons.otf
+var kanjiTTF []byte
+
 var (
-	fontOnce sync.Once
-	goFont   *sfnt.Font
-	monoFont *sfnt.Font
-	fontErr  error
+	fontOnce  sync.Once
+	goFont    *sfnt.Font
+	monoFont  *sfnt.Font
+	kanjiFont *sfnt.Font
+	fontErr   error
 )
 
-func parsedFonts() (regular, mono *sfnt.Font, err error) {
+func parsedFonts() (regular, mono, kanji *sfnt.Font, err error) {
 	fontOnce.Do(func() {
 		goFont, fontErr = opentype.Parse(goregular.TTF)
 		if fontErr == nil {
 			monoFont, fontErr = opentype.Parse(gomono.TTF)
 		}
+		if fontErr == nil {
+			kanjiFont, fontErr = opentype.Parse(kanjiTTF)
+		}
 	})
-	return goFont, monoFont, fontErr
+	return goFont, monoFont, kanjiFont, fontErr
+}
+
+// has reports whether f has a glyph for r.
+func has(f *sfnt.Font, buf *sfnt.Buffer, r rune) bool {
+	i, err := f.GlyphIndex(buf, r)
+	return err == nil && i != 0
 }
 
 // faceOf returns the font at size pixels, Go Mono if mono. A face is not
@@ -281,7 +300,7 @@ func faceOf(size int, mono bool) (font.Face, error) {
 	if size < 6 || size > 1000 {
 		return nil, fmt.Errorf("invalid font size %d", size)
 	}
-	regular, monospaced, err := parsedFonts()
+	regular, monospaced, kanji, err := parsedFonts()
 	if err != nil {
 		return nil, err
 	}
@@ -290,21 +309,72 @@ func faceOf(size int, mono bool) (font.Face, error) {
 		f = monospaced
 	}
 	// At 72 DPI, points are pixels.
-	return opentype.NewFace(f, &opentype.FaceOptions{Size: float64(size), DPI: 72, Hinting: font.HintingFull})
+	opts := &opentype.FaceOptions{Size: float64(size), DPI: 72, Hinting: font.HintingFull}
+	main, err := opentype.NewFace(f, opts)
+	if err != nil {
+		return nil, err
+	}
+	extra, err := opentype.NewFace(kanji, opts)
+	if err != nil {
+		main.Close()
+		return nil, err
+	}
+	return &fallbackFace{Face: main, font: f, extra: extra}, nil
 }
 
-// Drawable reports whether the font has a glyph for every character of s,
-// so it is drawn without empty boxes (it has none for Chinese or Japanese,
-// for example).
+// fallbackFace draws with the Go font, and with the kanji font the
+// characters the Go font lacks. Its metrics are the Go font's, so lines
+// keep their height.
+type fallbackFace struct {
+	font.Face
+	font  *sfnt.Font
+	extra font.Face
+	buf   sfnt.Buffer
+}
+
+func (f *fallbackFace) pick(r rune) font.Face {
+	if has(f.font, &f.buf, r) {
+		return f.Face
+	}
+	return f.extra
+}
+
+func (f *fallbackFace) Close() error {
+	f.extra.Close()
+	return f.Face.Close()
+}
+
+func (f *fallbackFace) Glyph(dot fixed.Point26_6, r rune) (image.Rectangle, image.Image, image.Point, fixed.Int26_6, bool) {
+	return f.pick(r).Glyph(dot, r)
+}
+
+func (f *fallbackFace) GlyphBounds(r rune) (fixed.Rectangle26_6, fixed.Int26_6, bool) {
+	return f.pick(r).GlyphBounds(r)
+}
+
+func (f *fallbackFace) GlyphAdvance(r rune) (fixed.Int26_6, bool) {
+	return f.pick(r).GlyphAdvance(r)
+}
+
+func (f *fallbackFace) Kern(r0, r1 rune) fixed.Int26_6 {
+	if f.pick(r0) != f.Face || f.pick(r1) != f.Face {
+		return 0
+	}
+	return f.Face.Kern(r0, r1)
+}
+
+// Drawable reports whether the fonts have a glyph for every character of
+// s, so it is drawn without empty boxes (they have none for most Chinese
+// or Japanese, for example).
 func Drawable(s string) bool {
 	// Go Mono covers the same characters as Go Regular.
-	f, _, err := parsedFonts()
+	f, _, kanji, err := parsedFonts()
 	if err != nil {
 		return false
 	}
 	var buf sfnt.Buffer
 	for _, r := range s {
-		if i, err := f.GlyphIndex(&buf, r); err != nil || i == 0 {
+		if !has(f, &buf, r) && !has(kanji, &buf, r) {
 			return false
 		}
 	}

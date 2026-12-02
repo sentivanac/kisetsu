@@ -1,6 +1,7 @@
 // Formatting for the Wallpaper tab.
 
 import type {Key, T} from './locales';
+import {intlLocale} from './i18n';
 
 const intervalLabels: Record<string, Key> = {
     '15m': 'rotation.every15m',
@@ -55,20 +56,22 @@ export function relativeTime(t: T, rfc3339: string, now: Date = new Date()): str
 export function clockTime(rfc3339: string, locale?: string): string {
     const t = new Date(rfc3339);
     if (!rfc3339 || Number.isNaN(t.getTime())) return '';
-    return t.toLocaleTimeString(locale, {hour: '2-digit', minute: '2-digit'});
+    return t.toLocaleTimeString(locale && intlLocale(locale), {hour: '2-digit', minute: '2-digit'});
 }
 
 // Rotation source as one <select> value: "library", "collection:7",
-// "search:3" or "folder:2".
+// "search:3", "folder:2" or "season".
 export interface SourceChoice {
     collectionId: number;
     savedSearchId: number;
     folderId: number;
+    season: boolean;
 }
 
-const noSource: SourceChoice = {collectionId: 0, savedSearchId: 0, folderId: 0};
+const noSource: SourceChoice = {collectionId: 0, savedSearchId: 0, folderId: 0, season: false};
 
 export function sourceKey(s: Partial<SourceChoice>): string {
+    if (s.season) return 'season';
     if (s.folderId) return `folder:${s.folderId}`;
     if (s.savedSearchId) return `search:${s.savedSearchId}`;
     if (s.collectionId) return `collection:${s.collectionId}`;
@@ -76,6 +79,7 @@ export function sourceKey(s: Partial<SourceChoice>): string {
 }
 
 export function parseSourceKey(key: string): SourceChoice {
+    if (key === 'season') return {...noSource, season: true};
     const [kind, raw] = key.split(':');
     const id = Number(raw);
     if (Number.isInteger(id) && id > 0) {
@@ -84,6 +88,19 @@ export function parseSourceKey(key: string): SourceChoice {
         if (kind === 'folder') return {...noSource, folderId: id};
     }
     return {...noSource};
+}
+
+// seasonDates is the days of a season, such as "22. nov – 6. dec" or
+// "Nov 22 – Dec 6", from YYYY-MM-DD dates.
+export function seasonDates(lang: string, from: string, until: string): string {
+    return `${shortDate(lang, from)} – ${shortDate(lang, until)}`;
+}
+
+// shortDate is a day and a month, such as "7. dec" or "Dec 7".
+export function shortDate(lang: string, day: string): string {
+    const [y, m, d] = day.split('-').map(Number);
+    if (!y || !m || !d) return day;
+    return new Intl.DateTimeFormat(intlLocale(lang), {day: 'numeric', month: 'short'}).format(new Date(y, m - 1, d));
 }
 
 // Corners for text on the wallpaper, in the order offered.

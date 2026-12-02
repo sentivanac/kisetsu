@@ -1,6 +1,16 @@
 import {describe, expect, it} from 'vitest';
 import {translator} from './locales';
-import {clockSizes, corners, intervalLabel, parseSourceKey, relativeTime, sourceKey, styleSize, styles} from './rotation';
+import {
+    clockSizes,
+    corners,
+    intervalLabel,
+    parseSourceKey,
+    relativeTime,
+    seasonDates,
+    sourceKey,
+    styleSize,
+    styles,
+} from './rotation';
 
 const t = translator('en');
 
@@ -36,17 +46,18 @@ describe('relativeTime', () => {
 describe('rotation source keys', () => {
     it('round-trips every kind of source', () => {
         for (const choice of [
-            {collectionId: 0, savedSearchId: 0, folderId: 0},
-            {collectionId: 7, savedSearchId: 0, folderId: 0},
-            {collectionId: 0, savedSearchId: 3, folderId: 0},
-            {collectionId: 0, savedSearchId: 0, folderId: 2},
+            {collectionId: 0, savedSearchId: 0, folderId: 0, season: false},
+            {collectionId: 7, savedSearchId: 0, folderId: 0, season: false},
+            {collectionId: 0, savedSearchId: 3, folderId: 0, season: false},
+            {collectionId: 0, savedSearchId: 0, folderId: 2, season: false},
+            {collectionId: 0, savedSearchId: 0, folderId: 0, season: true},
         ]) {
             expect(parseSourceKey(sourceKey(choice))).toEqual(choice);
         }
     });
 
     it('falls back to the whole library for unknown keys', () => {
-        const library = {collectionId: 0, savedSearchId: 0, folderId: 0};
+        const library = {collectionId: 0, savedSearchId: 0, folderId: 0, season: false};
         expect(parseSourceKey('search:x')).toEqual(library);
         expect(parseSourceKey('album:4')).toEqual(library);
         expect(parseSourceKey('folder:-1')).toEqual(library);
@@ -81,5 +92,12 @@ describe('styleSize', () => {
         for (const s of styles(t).filter((s) => s.value !== 'none')) {
             expect(styleSize(t, s.value).options.map((o) => o.value)).toEqual(['small', 'medium', 'large']);
         }
+    });
+});
+
+describe('seasonDates', () => {
+    it('shows the days of a season in the language', () => {
+        expect(seasonDates('en', '2026-11-22', '2026-12-06')).toBe('Nov 22 – Dec 6');
+        expect(seasonDates('sr', '2026-11-22', '2026-12-06')).toMatch(/^22\. nov\.? – 6\. dec\.?$/);
     });
 });

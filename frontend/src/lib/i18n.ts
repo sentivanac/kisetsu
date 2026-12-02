@@ -22,6 +22,12 @@ export const languageNames: Record<string, string> = {
     sr: 'Srpski',
 };
 
+// intlLocale is the locale for Intl formats of a language: Serbian is
+// written in Latin script, which "sr" alone is not (it gives Cyrillic).
+export function intlLocale(lang: string): string {
+    return lang === 'sr' ? 'sr-Latn' : lang;
+}
+
 // pick chooses the plural form for count; a missing form falls back to
 // other.
 function pick(lang: string, msg: Message, count: unknown): string {

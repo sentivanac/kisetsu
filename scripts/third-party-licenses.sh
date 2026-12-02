@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Prints the licenses of all third-party code built into Kisetsu: the Go
 # toolchain's standard library, every Go module recorded in the binary,
-# and the npm packages bundled into the frontend. Their licenses (MIT,
-# BSD, Apache 2.0) require shipping these notices with the program.
+# the npm packages bundled into the frontend, and the embedded fonts.
+# Their licenses (MIT, BSD, Apache 2.0, OFL) require shipping these
+# notices with the program.
 #
 # Usage: scripts/third-party-licenses.sh BINARY > THIRD_PARTY_LICENSES
 set -euo pipefail
@@ -70,5 +71,8 @@ done < <(node -e '
 		const name = path.slice(path.lastIndexOf("node_modules/") + "node_modules/".length);
 		console.log([path, name, p.version].join("\t"));
 	}' "$frontend/package-lock.json")
+
+# Fonts embedded in the program.
+section "Noto Sans CJK JP (subset)" "2.004" "$root/internal/overlay/fonts/LICENSE-NotoSansJP.txt"
 
 exit $missing

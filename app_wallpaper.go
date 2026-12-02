@@ -92,6 +92,10 @@ type WallpaperText struct {
 	TextFilePath   string `json:"textFilePath"`
 	TextFileCorner string `json:"textFileCorner"`
 	TextFileSize   string `json:"textFileSize"`
+	Season         bool   `json:"season"`
+	SeasonCorner   string `json:"seasonCorner"`
+	SeasonSize     string `json:"seasonSize"`
+	SeasonKanji    bool   `json:"seasonKanji"`
 	Darken         string `json:"darken"`
 	Blur           string `json:"blur"`
 	Tone           string `json:"tone"`
@@ -108,7 +112,9 @@ func wallpaperText(s onscreen.Settings) WallpaperText {
 		ClockDate: s.ClockDate, ClockSize: string(s.ClockSize),
 		TextFile: s.TextFile, TextFilePath: s.TextFilePath, TextFileCorner: string(s.TextFileCorner),
 		TextFileSize: string(s.TextFileSize),
-		Darken:       string(s.Darken), Blur: string(s.Blur), Tone: string(s.Tone), Vignette: s.Vignette,
+		Season:       s.Season, SeasonCorner: string(s.SeasonCorner), SeasonSize: string(s.SeasonSize),
+		SeasonKanji: s.SeasonKanji,
+		Darken:      string(s.Darken), Blur: string(s.Blur), Tone: string(s.Tone), Vignette: s.Vignette,
 		Style: string(s.Style), StyleSize: string(s.StyleSize), StyleMix: s.StyleMix,
 	}
 }
@@ -126,7 +132,9 @@ func (a *App) SaveWallpaperText(t WallpaperText) (state RotationState, err error
 		ClockDate: t.ClockDate, ClockSize: onscreen.Size(t.ClockSize),
 		TextFile: t.TextFile, TextFilePath: t.TextFilePath, TextFileCorner: overlay.Corner(t.TextFileCorner),
 		TextFileSize: onscreen.Size(t.TextFileSize),
-		Darken:       onscreen.Level(t.Darken), Blur: onscreen.Level(t.Blur), Tone: onscreen.Tone(t.Tone), Vignette: t.Vignette,
+		Season:       t.Season, SeasonCorner: overlay.Corner(t.SeasonCorner), SeasonSize: onscreen.Size(t.SeasonSize),
+		SeasonKanji: t.SeasonKanji,
+		Darken:      onscreen.Level(t.Darken), Blur: onscreen.Level(t.Blur), Tone: onscreen.Tone(t.Tone), Vignette: t.Vignette,
 		Style: onscreen.Style(t.Style), StyleSize: onscreen.Size(t.StyleSize), StyleMix: t.StyleMix,
 	}
 	if err := cfg.Validate(); err != nil {
@@ -143,7 +151,7 @@ func (a *App) SaveWallpaperText(t WallpaperText) (state RotationState, err error
 	if cfg.Live() != old.Live() {
 		if err := a.updateAgent(); err != nil {
 			if cfg.Live() {
-				cfg.Clock, cfg.TextFile = false, false
+				cfg.Clock, cfg.TextFile, cfg.Season = false, false, false
 				if saveErr := onscreen.SaveSettings(a.ctx, a.settings, cfg); saveErr != nil {
 					a.log.Warn("wallpaper text settings not saved", "err", saveErr)
 				}
@@ -155,6 +163,7 @@ func (a *App) SaveWallpaperText(t WallpaperText) (state RotationState, err error
 		"clock", cfg.Clock, "clock_corner", cfg.ClockCorner, "clock_12h", cfg.Clock12h,
 		"clock_date", cfg.ClockDate, "clock_size", cfg.ClockSize,
 		"text_file", cfg.TextFile, "text_file_corner", cfg.TextFileCorner, "text_file_size", cfg.TextFileSize,
+		"season", cfg.Season, "season_corner", cfg.SeasonCorner, "season_size", cfg.SeasonSize, "season_kanji", cfg.SeasonKanji,
 		"darken", cfg.Darken, "blur", cfg.Blur, "tone", cfg.Tone, "vignette", cfg.Vignette,
 		"style", cfg.Style, "style_size", cfg.StyleSize, "style_mix", cfg.StyleMix)
 	if cfg != old && (cfg.Any() || old.Any()) {

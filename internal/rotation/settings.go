@@ -60,7 +60,10 @@ type Settings struct {
 	SavedSearchID int64 `json:"savedSearchId"`
 	// FolderID, when set, rotates the images of a local folder (ADR 0053).
 	FolderID int64 `json:"folderId"`
-	Order    Order `json:"order"`
+	// Season rotates images fetched for the season of the old Japanese
+	// calendar (ADR 0060).
+	Season bool  `json:"season"`
+	Order  Order `json:"order"`
 }
 
 // DefaultSettings are used until the user changes them.
@@ -84,8 +87,11 @@ func (s Settings) Validate() error {
 			sources++
 		}
 	}
+	if s.Season {
+		sources++
+	}
 	if sources > 1 {
-		errs = append(errs, errors.New("choose one source: a collection, a saved search or a folder"))
+		errs = append(errs, errors.New("choose one source: a collection, a saved search, a folder or the season"))
 	}
 	return errors.Join(errs...)
 }

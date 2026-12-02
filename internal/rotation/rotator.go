@@ -68,6 +68,10 @@ type Rotator struct {
 	// Fetching, if set, is told when Next waits for new images (true) and
 	// when it is done (false), so the tray can say so.
 	Fetching func(waiting bool)
+	// SeasonSearch returns the saved search of the season of today, made
+	// or brought up to date (ADR 0060). Without it, the season as source
+	// falls back to the whole library.
+	SeasonSearch func(ctx context.Context) (int64, error)
 
 	topUpMu sync.Mutex // one top-up at a time
 }
@@ -88,6 +92,17 @@ func (r *Rotator) Next(ctx context.Context) (Result, error) {
 	cfg, err := LoadSettings(ctx, r.Settings)
 	if err != nil {
 		return Result{}, err
+	}
+	if cfg.Season {
+		// The season's images come like those of a saved search.
+		cfg.Season = false
+		if r.SeasonSearch == nil {
+			r.Log.Warn("the season as rotation source is not available; using the whole library")
+		} else if id, err := r.SeasonSearch(ctx); err != nil {
+			r.Log.Warn("season search not ready; using the whole library", "err", err)
+		} else {
+			cfg.SavedSearchID = id
+		}
 	}
 	st, err := r.History.State(ctx)
 	if err != nil {

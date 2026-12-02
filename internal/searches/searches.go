@@ -168,14 +168,14 @@ func (s *Store) FindByName(ctx context.Context, name string) (Saved, error) {
 		return Saved{}, err
 	}
 	return scan(s.db.QueryRowContext(ctx,
-		`SELECT id, name, query, created_at FROM saved_searches WHERE name = ?`, clean))
+		`SELECT id, name, query, created_at FROM saved_searches WHERE name = ? AND `+notSeason, clean))
 }
 
 // List returns all saved searches by name. Searches whose stored query can
 // no longer be read are left out rather than breaking the list.
 func (s *Store) List(ctx context.Context) ([]Saved, error) {
 	rows, err := s.db.QueryContext(ctx,
-		`SELECT id, name, query, created_at FROM saved_searches ORDER BY name COLLATE NOCASE`)
+		`SELECT id, name, query, created_at FROM saved_searches WHERE `+notSeason+` ORDER BY name COLLATE NOCASE`)
 	if err != nil {
 		return nil, fmt.Errorf("list saved searches: %w", err)
 	}

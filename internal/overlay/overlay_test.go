@@ -2,6 +2,7 @@ package overlay
 
 import (
 	"bytes"
+	"golang.org/x/image/font"
 	"image"
 	"image/color"
 	"image/jpeg"
@@ -259,10 +260,41 @@ func TestDrawable(t *testing.T) {
 		"12:34 Thu 5 Nov":                 true,
 		"山田太郎":                            false,
 		"Ana 山田":                          false,
+		// The kanji of the seasons are there, and only they.
+		"小雪 Mali sneg": true,
+		"大寒":           true,
+		"東京":           false,
 	} {
 		if got := Drawable(s); got != want {
 			t.Errorf("Drawable(%q) = %v, want %v", s, got, want)
 		}
+	}
+}
+
+// Kanji are drawn with the kanji font, as wide as the Go font's letters
+// are high, and with ink.
+func TestDrawKanji(t *testing.T) {
+	base := image.NewRGBA(image.Rect(0, 0, 800, 400))
+	out, err := Draw(base, []Block{{Lines: []string{"小雪"}, Corner: TopLeft, Size: 60}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	ink := 0
+	for i := 0; i < len(out.Pix); i += 4 {
+		if out.Pix[i] > 200 {
+			ink++
+		}
+	}
+	if ink < 500 {
+		t.Errorf("only %d light pixels: the kanji were not drawn", ink)
+	}
+	face, err := faceOf(60, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer face.Close()
+	if w := font.MeasureString(face, "小雪").Ceil(); w < 100 || w > 130 {
+		t.Errorf("two kanji at 60 px are %d px wide", w)
 	}
 }
 

@@ -29,6 +29,7 @@ import (
 	"github.com/sentivanac/kisetsu/internal/imaging"
 	"github.com/sentivanac/kisetsu/internal/library"
 	"github.com/sentivanac/kisetsu/internal/overlay"
+	"github.com/sentivanac/kisetsu/internal/seasons"
 	"github.com/sentivanac/kisetsu/internal/settings"
 	"github.com/sentivanac/kisetsu/internal/wallpaper"
 )
@@ -121,7 +122,7 @@ func (s *Service) show(ctx context.Context, e library.Entry, path string, withou
 		cfg = DefaultSettings
 	}
 	if withoutLive {
-		cfg.Clock, cfg.TextFile = false, false
+		cfg.Clock, cfg.TextFile, cfg.Season = false, false, false
 	}
 	if !cfg.Any() || s.Setter.ViaVariety() {
 		return s.Setter.Set(ctx, path)
@@ -171,8 +172,9 @@ func (s *Service) SkipRedraw(ctx context.Context) {
 
 // liveText is what the agent keeps up to date.
 type liveText struct {
-	clock []string // the time and the date; nil when the clock is off
-	file  []string // the text file's lines, or why they are not shown
+	clock  []string // the time and the date; nil when the clock is off
+	file   []string // the text file's lines, or why they are not shown
+	season string   // the season, or "" when it is off
 	// fileErr is a problem reading the file other than the expected ones
 	// (it is logged when drawn).
 	fileErr error
@@ -188,6 +190,9 @@ func (s *Service) live(cfg Settings) liveText {
 	if cfg.Clock {
 		t.clock = clockLines(s.now(), cfg, lang)
 	}
+	if cfg.Season {
+		t.season = seasonLine(s.now(), cfg.SeasonKanji, lang)
+	}
 	if cfg.TextFile {
 		lines, err := readTextFile(cfg.TextFilePath)
 		var p *textFileProblem
@@ -199,7 +204,7 @@ func (s *Service) live(cfg Settings) liveText {
 		}
 		t.file = lines
 	}
-	t.key = strings.Join(t.clock, "\n") + "\x00" + strings.Join(t.file, "\n")
+	t.key = strings.Join(t.clock, "\n") + "\x00" + strings.Join(t.file, "\n") + "\x00" + t.season
 	return t
 }
 
@@ -223,6 +228,17 @@ func clockLines(t time.Time, cfg Settings, lang string) []string {
 			i18n.T(lang, weekdays[t.Weekday()]), t.Day(), i18n.T(lang, months[t.Month()-1])))
 	}
 	return lines
+}
+
+// seasonLine is the season of the day of t, such as "小雪 Mali sneg", or
+// without the kanji "Mali sneg".
+func seasonLine(t time.Time, kanji bool, lang string) string {
+	s := seasons.At(t).Season
+	name := i18n.T(lang, s.Name)
+	if !kanji {
+		return name
+	}
+	return s.Kanji + " " + name
 }
 
 // The names in the date, translated by i18n.T.
@@ -260,6 +276,14 @@ func (s *Service) compose(ctx context.Context, e library.Entry, path string, cfg
 				Size: max(minFontSize, int(math.Round(float64(size)*dateShare))),
 			})
 		}
+	}
+	if cfg.Season {
+		share, _ := cfg.SeasonSize.seasonShare()
+		blocks = append(blocks, overlay.Block{
+			Lines:  []string{live.season},
+			Corner: cfg.SeasonCorner,
+			Size:   max(minFontSize, int(math.Round(float64(screen.Height)*share))),
+		})
 	}
 	if cfg.TextFile {
 		if live.fileErr != nil {

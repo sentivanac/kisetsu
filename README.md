@@ -39,6 +39,10 @@ and CC0 licenses — see [the credits](docs/screenshot-credits.md).</sub>
   search, Kisetsu downloads a few new images when it runs low. They live
   in a size-limited cache (200 MB, reduced to your screen size);
   **Download** one to keep it in your library.
+- **The seasons of the Japanese calendar:** the 24 seasons of about 15
+  days (小雪 "Lesser Snow", 立春 "Start of Spring"…) in the Wallpaper
+  tab and, if you like, on the wallpaper; rotation can show landscapes
+  that suit the season of today.
 - **Languages:** English and Serbian (Latin script). Kisetsu follows
   your system's language, or the one you choose in About Kisetsu; the
   tray menu and the date on the wallpaper follow it too.

@@ -4,6 +4,22 @@ All notable changes to Kisetsu are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions
 follow [Semantic Versioning](https://semver.org/).
 
+## [0.13.0] - Unreleased
+
+### The seasons
+- Kisetsu knows the **24 seasons of the old Japanese calendar**
+  (二十四節気), each about 15 days long, such as 小雪 "Lesser Snow" from
+  22 November. The Wallpaper tab shows today's season and the next one.
+- **On the wallpaper:** the season in one line, such as "小雪 Lesser
+  Snow", under the clock or in another corner, with or without the kanji.
+- **Images for the season**, a new choice in "Images from": landscapes
+  from Wallhaven that suit the season, without people, fetched like
+  those of a saved search and changing with the season.
+
+### Fixed
+- In Serbian, dates such as when an image was added were written in
+  Cyrillic.
+
 ## [0.12.0] - 2026-12-01
 
 ### Languages

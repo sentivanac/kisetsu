@@ -102,6 +102,10 @@ export function GetSearchFilters() {
   return window['go']['main']['App']['GetSearchFilters']();
 }
 
+export function GetSeason() {
+  return window['go']['main']['App']['GetSeason']();
+}
+
 export function GetStatus() {
   return window['go']['main']['App']['GetStatus']();
 }

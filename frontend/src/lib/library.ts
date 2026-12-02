@@ -2,6 +2,7 @@
 
 import {formatFileSize} from './images';
 import type {T} from './locales';
+import {intlLocale} from './i18n';
 
 // libraryStatsLabel summarizes the library, e.g. "42 images · 186 MB".
 export function libraryStatsLabel(t: T, lang: string, stats: {images: number; bytes: number}): string {
@@ -16,7 +17,7 @@ export function libraryStatsLabel(t: T, lang: string, stats: {images: number; by
 export function formatAddedDate(rfc3339: string, locale?: string): string {
     const date = new Date(rfc3339);
     if (Number.isNaN(date.getTime())) return '';
-    return date.toLocaleDateString(locale, {year: 'numeric', month: 'short', day: 'numeric'});
+    return date.toLocaleDateString(locale && intlLocale(locale), {year: 'numeric', month: 'short', day: 'numeric'});
 }
 
 // removeItem returns the list without the item with the given ID, and the

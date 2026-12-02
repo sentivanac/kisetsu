@@ -57,6 +57,8 @@ export function GetRotation():Promise<main.RotationState>;
 
 export function GetSearchFilters():Promise<settings.SearchFilters>;
 
+export function GetSeason():Promise<main.SeasonInfo>;
+
 export function GetStatus():Promise<main.Status>;
 
 export function GetThirdPartyLicenses():Promise<string>;

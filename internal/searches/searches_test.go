@@ -139,3 +139,50 @@ func TestFindByName(t *testing.T) {
 		t.Errorf("missing: %v", err)
 	}
 }
+
+func TestSeason(t *testing.T) {
+	s := newStore(t)
+	ctx := context.Background()
+	q := Query{Text: "first snow -girl", ProviderIDs: []string{"wallhaven"}, Categories: []images.Category{images.General}}
+	// The user's own search may have the name Kisetsu would use.
+	if _, err := s.Create(ctx, seasonName, q); err != nil {
+		t.Fatal(err)
+	}
+	id, err := s.Season(ctx, "2026-11-22", q)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if again, err := s.Season(ctx, "2026-11-22", q); err != nil || again != id {
+		t.Errorf("again: %d, %v; want %d", again, err, id)
+	}
+	list, _ := s.List(ctx)
+	if len(list) != 1 || list[0].ID == id {
+		t.Errorf("List shows the season's search: %+v", list)
+	}
+	if found, err := s.FindByName(ctx, seasonName+" 2"); !errors.Is(err, ErrNotFound) {
+		t.Errorf("FindByName found the season's search: %+v", found)
+	}
+
+	// A new query starts again at the first page.
+	if _, err := s.db.Exec(`INSERT INTO fetch_cursors (saved_search_id, provider, next_page) VALUES (?, 'wallhaven', 4)`, id); err != nil {
+		t.Fatal(err)
+	}
+	q.Text = "snowy village -girl"
+	if _, err := s.Season(ctx, "2026-11-22", q); err != nil {
+		t.Fatal(err)
+	}
+	var n int
+	s.db.QueryRow(`SELECT count(*) FROM fetch_cursors WHERE saved_search_id = ?`, id).Scan(&n)
+	if n != 0 {
+		t.Error("the cursor of the old query was kept")
+	}
+	if got, _ := s.Get(ctx, id); got.Query.Text != q.Text {
+		t.Errorf("query = %q", got.Query.Text)
+	}
+	// Deleted (by an older Kisetsu, say): it is made again.
+	s.Delete(ctx, id)
+	again, err := s.Season(ctx, "2026-12-07", q)
+	if _, getErr := s.Get(ctx, again); err != nil || getErr != nil {
+		t.Errorf("after deletion: %v, %v", err, getErr)
+	}
+}

@@ -692,3 +692,22 @@ func TestNewestNameSurvivesAClockSetBack(t *testing.T) {
 		t.Errorf("the oldest copy was kept: %v", err)
 	}
 }
+
+func TestSeasonLine(t *testing.T) {
+	at := time.Date(2026, 12, 2, 10, 0, 0, 0, time.Local)
+	if got := seasonLine(at, true, "sr"); got != "小雪 Mali sneg" {
+		t.Errorf("Serbian with kanji: %q", got)
+	}
+	if got := seasonLine(at, false, "en"); got != "Lesser Snow" {
+		t.Errorf("English without kanji: %q", got)
+	}
+	s := DefaultSettings
+	s.Season = true
+	if !s.Live() || s.Validate() != nil {
+		t.Error("the season is live text with valid defaults")
+	}
+	s.SeasonSize = "huge"
+	if s.Validate() == nil {
+		t.Error("unknown season size accepted")
+	}
+}

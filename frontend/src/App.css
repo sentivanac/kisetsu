@@ -845,6 +845,29 @@
     border-radius: 6px;
 }
 
+/* The season of the old Japanese calendar (ADR 0060). */
+.season-card {
+    margin: 0 0 1rem;
+    padding: 0.6rem 0.9rem;
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--accent);
+    border-radius: 8px;
+    background: var(--surface);
+}
+
+.season-card p {
+    margin: 0;
+}
+
+.season-name {
+    font-size: 1.15rem;
+}
+
+.season-name [lang='ja'] {
+    color: var(--accent);
+    margin-right: 0.3rem;
+}
+
 .wallpaper-now {
     display: flex;
     align-items: center;

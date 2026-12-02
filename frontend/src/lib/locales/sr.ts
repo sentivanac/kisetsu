@@ -29,7 +29,7 @@ export const sr: Messages = {
     'about.credits': 'Zasluge',
     'about.creditsImages':
         'Slike sa Wallhaven-a, Wikimedia Commons-a i Openverse-a pripadaju svojim autorima; uz svaku sliku piše njen autor i licenca. Kisetsu koristi Openverse, ali ga Openverse ne preporučuje zvanično.',
-    'about.creditsFonts': 'Tekst na pozadini koristi Go fontove (licenca BSD).',
+    'about.creditsFonts': 'Tekst na pozadini koristi Go fontove (licenca BSD), a kanji godišnjih doba Noto Sans JP (licenca SIL Open Font License).',
     'about.creditsBuiltWith': 'Kisetsu je napravljen pomoću Wails-a, React-a i drugog softvera otvorenog koda.',
     'about.thirdPartyLicenses': 'Licence ugrađenog softvera',
     'about.licensesNotRead': 'Spisak licenci nije pročitan.',
@@ -357,4 +357,13 @@ export const sr: Messages = {
     'wallpaper.agentOutdated': 'Pozadinski proces pokreće drugu kopiju Kisetsu-a, ne ovu (premeštena je ili ponovo napravljena).',
     'wallpaper.useThisCopy': 'Koristi ovu kopiju',
     'wallpaper.varietyRunning': 'Variety radi i takođe menja pozadinu. Da bi Kisetsu menjao pozadinu, isključite automatsku promenu u Variety-ju (podešavanja Variety-ja → „Change wallpaper every…”) ili zatvorite Variety.',
+
+    'season.help': '24 godišnja doba starog japanskog kalendara, svako od po oko 15 dana',
+    'season.dates': '{dates} · sezona {index} od {count}',
+    'season.next': 'sledi: {kanji} {name}, {date}',
+    'season.group': 'Godišnje doba',
+    'season.source': 'Slike za godišnje doba (japanski kalendar)',
+    'season.sourceHelp': 'Za ovo godišnje doba do sada: {images}, nađene na Wallhaven-u za „{search}”: samo pejzaži, bez ljudi. Kad ostane manje od 3 neprikazane, Kisetsu preuzme nove; kad se godišnje doba promeni, traži slike za sledeće.',
+    'season.show': 'Prikaži godišnje doba japanskog kalendara',
+    'season.kanji': 'Sa kanjijem',
 };

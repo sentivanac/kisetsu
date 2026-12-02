@@ -1,5 +1,6 @@
 import type {images} from '../../wailsjs/go/models';
 import type {T} from './locales';
+import {intlLocale} from './i18n';
 
 type Image = images.Image;
 
@@ -33,7 +34,7 @@ export function formatFileSize(bytes: number, lang = 'en'): string {
         unit++;
     }
     const digits = unit === 0 || value >= 10 ? 0 : 1;
-    const number = new Intl.NumberFormat(lang, {
+    const number = new Intl.NumberFormat(intlLocale(lang), {
         minimumFractionDigits: digits,
         maximumFractionDigits: digits,
         useGrouping: false,

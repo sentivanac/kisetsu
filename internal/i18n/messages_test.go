@@ -59,6 +59,7 @@ var passOn = map[string]bool{
 	"newer_database.go:i18n.T":         true,
 	"tray.go:i18n.T":                   true,
 	"onscreen.go:i18n.T":               true, // the names in the date
+	"season.go:i18n.T":                 true, // the names of the seasons
 }
 
 // sourceMessages returns the messages the Go code passes to messageCalls,

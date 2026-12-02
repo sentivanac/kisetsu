@@ -1,6 +1,7 @@
 import {useCallback, useEffect, useState} from 'react';
 import {
     GetRotation,
+    GetSeason,
     ListCollections,
     ListFolders,
     ListSavedSearches,
@@ -29,6 +30,8 @@ import {
     intervalLabel,
     parseSourceKey,
     relativeTime,
+    seasonDates,
+    shortDate,
     sourceKey,
     styleMixes,
     styleSize,
@@ -57,12 +60,22 @@ export function WallpaperView({active}: Props) {
     const [hidden, setHidden] = useState<main.LibraryItem[]>([]);
     const [error, setError] = useState<BackendError | null>(null);
     const [, setTick] = useState(0); // re-renders relative times
+    // The season of the old Japanese calendar (ADR 0060).
+    const [season, setSeason] = useState<main.SeasonInfo | null>(null);
 
     const refresh = useCallback(() => {
         GetRotation()
             .then(setState)
             .catch((err: unknown) => setError(toBackendError(err)));
+        GetSeason()
+            .then(setSeason)
+            .catch(() => {}); // the tab works without it
     }, []);
+
+    // The season's name is in the window's language.
+    useEffect(() => {
+        if (active) refresh();
+    }, [lang]);
 
     useEffect(() => {
         if (!active) return;
@@ -132,13 +145,34 @@ export function WallpaperView({active}: Props) {
     const collectionMissing = s.collectionId !== 0 && !collections.some((c) => c.id === s.collectionId);
     const searchMissing = s.savedSearchId !== 0 && !savedSearches.some((x) => x.id === s.savedSearchId);
     const folderMissing = s.folderId !== 0 && !folders.some((f) => f.id === s.folderId);
-    const fromSearch = s.savedSearchId !== 0 && !searchMissing;
+    const fromSearch = s.season || (s.savedSearchId !== 0 && !searchMissing);
     // A saved search downloads images when it has none, so it can always try.
     const nothingToShow = state.sourceImages === 0 && !fromSearch;
 
     return (
         <section className="wallpaper" aria-busy={busy !== null}>
             <h2>{t('tabs.wallpaper')}</h2>
+
+            {season && (
+                <div className="season-card" title={t('season.help')}>
+                    <p className="season-name">
+                        <span lang="ja">{season.kanji}</span> {season.name}
+                    </p>
+                    <p className="muted small">
+                        {t('season.dates', {
+                            dates: seasonDates(lang, season.from, season.until),
+                            index: season.index,
+                            count: season.seasonsLen,
+                        })}{' '}
+                        ·{' '}
+                        {t('season.next', {
+                            date: shortDate(lang, season.nextFrom),
+                            kanji: season.nextKanji,
+                            name: season.nextName,
+                        })}
+                    </p>
+                </div>
+            )}
 
             {error && (
                 <p className="error" role="alert">
@@ -241,6 +275,9 @@ export function WallpaperView({active}: Props) {
                         value={sourceKey(s)}
                         onChange={(e) => save(parseSourceKey(e.target.value))}
                     >
+                        <optgroup label={t('season.group')}>
+                            <option value="season">{t('season.source')}</option>
+                        </optgroup>
                         <optgroup label={t('wallpaper.yourLibrary')}>
                             <option value="library">{t('wallpaper.wholeLibrary')}</option>
                             {collections.map((c) => (
@@ -281,7 +318,12 @@ export function WallpaperView({active}: Props) {
                     </select>
                 </label>
                 <p className="muted small">
-                    {fromSearch
+                    {s.season
+                        ? t('season.sourceHelp', {
+                              images: collectionCount(t, state.sourceImages),
+                              search: season?.search ?? '',
+                          })
+                        : fromSearch
                         ? t('wallpaper.sourceSearch', {images: collectionCount(t, state.sourceImages)})
                         : s.folderId !== 0 && !folderMissing
                           ? t('wallpaper.sourceFolder', {images: collectionCount(t, state.sourceImages)})
@@ -432,6 +474,54 @@ export function WallpaperView({active}: Props) {
                 <p className="muted small">
                     {t('wallpaper.clockHelp')}
                 </p>
+
+                <label className="toggle">
+                    <input
+                        type="checkbox"
+                        checked={state.text.season}
+                        onChange={(e) => saveText({season: e.target.checked})}
+                    />
+                    <span>{t('season.show')}</span>
+                </label>
+                <div className="clock-options">
+                    <label>
+                        {t('wallpaper.corner')}
+                        <select
+                            value={state.text.seasonCorner}
+                            onChange={(e) => saveText({seasonCorner: e.target.value})}
+                            disabled={!state.text.season}
+                        >
+                            {corners(t).map((c) => (
+                                <option key={c.value} value={c.value}>
+                                    {c.label}
+                                </option>
+                            ))}
+                        </select>
+                    </label>
+                    <label>
+                        {t('wallpaper.size')}
+                        <select
+                            value={state.text.seasonSize}
+                            onChange={(e) => saveText({seasonSize: e.target.value})}
+                            disabled={!state.text.season}
+                        >
+                            {clockSizes(t).map((c) => (
+                                <option key={c.value} value={c.value}>
+                                    {c.label}
+                                </option>
+                            ))}
+                        </select>
+                    </label>
+                </div>
+                <label className="toggle">
+                    <input
+                        type="checkbox"
+                        checked={state.text.seasonKanji}
+                        onChange={(e) => saveText({seasonKanji: e.target.checked})}
+                        disabled={!state.text.season}
+                    />
+                    <span>{t('season.kanji')}</span>
+                </label>
 
                 <label className="toggle">
                     <input

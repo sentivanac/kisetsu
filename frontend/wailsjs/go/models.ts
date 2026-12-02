@@ -425,6 +425,7 @@ export namespace main {
 	    collectionId: number;
 	    savedSearchId: number;
 	    folderId: number;
+	    season: boolean;
 	    order: string;
 	
 	    static createFrom(source: any = {}) {
@@ -438,6 +439,7 @@ export namespace main {
 	        this.collectionId = source["collectionId"];
 	        this.savedSearchId = source["savedSearchId"];
 	        this.folderId = source["folderId"];
+	        this.season = source["season"];
 	        this.order = source["order"];
 	    }
 	}
@@ -453,6 +455,10 @@ export namespace main {
 	    textFilePath: string;
 	    textFileCorner: string;
 	    textFileSize: string;
+	    season: boolean;
+	    seasonCorner: string;
+	    seasonSize: string;
+	    seasonKanji: boolean;
 	    darken: string;
 	    blur: string;
 	    tone: string;
@@ -478,6 +484,10 @@ export namespace main {
 	        this.textFilePath = source["textFilePath"];
 	        this.textFileCorner = source["textFileCorner"];
 	        this.textFileSize = source["textFileSize"];
+	        this.season = source["season"];
+	        this.seasonCorner = source["seasonCorner"];
+	        this.seasonSize = source["seasonSize"];
+	        this.seasonKanji = source["seasonKanji"];
 	        this.darken = source["darken"];
 	        this.blur = source["blur"];
 	        this.tone = source["tone"];
@@ -644,6 +654,38 @@ export namespace main {
 		    }
 		    return a;
 		}
+	}
+	export class SeasonInfo {
+	    kanji: string;
+	    romaji: string;
+	    name: string;
+	    from: string;
+	    until: string;
+	    search: string;
+	    nextKanji: string;
+	    nextName: string;
+	    nextFrom: string;
+	    index: number;
+	    seasonsLen: number;
+	
+	    static createFrom(source: any = {}) {
+	        return new SeasonInfo(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.kanji = source["kanji"];
+	        this.romaji = source["romaji"];
+	        this.name = source["name"];
+	        this.from = source["from"];
+	        this.until = source["until"];
+	        this.search = source["search"];
+	        this.nextKanji = source["nextKanji"];
+	        this.nextName = source["nextName"];
+	        this.nextFrom = source["nextFrom"];
+	        this.index = source["index"];
+	        this.seasonsLen = source["seasonsLen"];
+	    }
 	}
 	
 	export class Status {

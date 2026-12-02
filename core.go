@@ -174,6 +174,7 @@ func (c *core) rotator(fetcher *fetched.Fetcher, screen *onscreen.Service) *rota
 			return err
 		},
 	}
+	r.SeasonSearch = c.seasonSearch
 	if fetcher != nil {
 		r.TopUp = func(ctx context.Context, id int64, want int, protect []int64) (int, error) {
 			res, err := fetcher.Fetch(ctx, id, want, protect...)
